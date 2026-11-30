@@ -1,314 +1,369 @@
-const STATUS_LIST = ["Menunggu Verifikasi", "Terverifikasi", "Diterima", "Ditolak"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const tgl = s => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); };
+const stClass = { "Menunggu Verifikasi": "st-wait", "Terverifikasi": "st-verify", "Diterima": "st-ok", "Ditolak": "st-no" };
+let token = sessionStorage.getItem("spmbToken") || "";
+let DATA = [];
+let JUR = [];
+let STATUS = ["Menunggu Verifikasi", "Terverifikasi", "Diterima", "Ditolak"];
 
-const SCHOOL = {
-  nama: "SMK Widya Praja Ungaran",
-  tagline: "SMK Bisa Hebat!",
-  npsn: "20320233",
-  akreditasi: "A",
-  kepalaSekolah: "Tri Yuliani, S.Pd",
-  alamat: "Jl. Jenderal Gatot Subroto No. 63, Bandarjo, Ungaran Barat, Kab. Semarang, Jawa Tengah 50517",
-  telepon: "(024) 6923124",
-  whatsapp: "0821-4030-1908",
-  email: "smk.wpung@yahoo.co.id",
-  website: "https://www.smkwidyapraja.sch.id",
-  tahunAjaran: "2027/2028",
-  jurusan: [
-    { kode: "AK", nama: "Akuntansi", kuota: 72, ikon: "📊", deskripsi: "Belajar pembukuan, laporan keuangan, pajak, dan aplikasi akuntansi." },
-    { kode: "MP", nama: "Manajemen Perkantoran", kuota: 72, ikon: "🗂️", deskripsi: "Administrasi modern, kearsipan digital, layanan bisnis, dan public speaking." },
-    { kode: "BS", nama: "Busana", kuota: 36, ikon: "🧵", deskripsi: "Desain busana, pola, jahit, sampai custom made." },
-    { kode: "KL", nama: "Kuliner", kuota: 72, ikon: "🍳", deskripsi: "Pengolahan makanan, pastry bakery, dan kewirausahaan kuliner." },
-    { kode: "TO", nama: "Teknik Otomotif", kuota: 72, ikon: "🏍️", deskripsi: "Teknik dan bisnis sepeda motor: servis, tune-up, kelistrikan." },
-    { kode: "DKV", nama: "Desain Komunikasi Visual", kuota: 36, ikon: "🎨", deskripsi: "Desain grafis, ilustrasi digital, fotografi, dan konten kreatif." }
-  ],
-  gelombang: [
-    { nama: "Gelombang 1", waktu: "4 Januari – 27 Maret 2027", info: "Pendaftaran awal, pilihan jurusan masih lengkap" },
-    { nama: "Gelombang 2", waktu: "29 Maret – 26 Juni 2027", info: "Pendaftaran reguler menjelang kelulusan SMP/MTs" },
-    { nama: "Gelombang 3", waktu: "28 Juni – 10 Juli 2027", info: "Pendaftaran sisa kuota" },
-    { nama: "Daftar Ulang & MPLS", waktu: "12 – 17 Juli 2027", info: "Herregistrasi siswa diterima dan masa pengenalan sekolah" }
-  ],
-  syarat: [
-    "Scan/Foto Rapor Semester 1–5 (untuk perhitungan nilai rata-rata)",
-    "Scan/Foto Kartu Keluarga (KK)",
-    "Scan/Foto Akta Kelahiran",
-    "NISN aktif dan valid (10 digit)",
-    "Pas foto 3x4 terbaru",
-    "Mengisi formulir & upload berkas online, lalu verifikasi fisik ke sekolah"
-  ]
-};
-
-const tokens = new Map();
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json" }
+async function api(url, opt = {}) {
+  const r = await fetch(url, {
+    ...opt,
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, ...(opt.headers || {}) }
   });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { keluar(false); throw new Error(j.pesan || "Sesi habis, login ulang"); }
+  if (!r.ok || j.ok === false) throw new Error(j.pesan || "Terjadi kesalahan");
+  return j;
 }
 
-function auth(request) {
-  const t = (request.headers.get("authorization") || "").replace("Bearer ", "");
-  if (!tokens.has(t) || tokens.get(t) < Date.now()) {
-    tokens.delete(t);
-    return json({ ok: false, pesan: "Sesi habis, silakan login ulang" }, 401);
-  }
-  return null;
+function tampilDash() {
+  $("#loginView").hidden = true;
+  $("#dashView").hidden = false;
+  muatData();
 }
 
-async function readBody(request) {
-  try { return await request.json(); } catch { return {}; }
+function keluar(pesan = true) {
+  token = "";
+  sessionStorage.removeItem("spmbToken");
+  $("#dashView").hidden = true;
+  $("#loginView").hidden = false;
+  if (pesan) toast("Sudah keluar dari panel admin");
 }
 
-async function callGAS(env, payload) {
-  if (!env.GAS_URL) throw new Error("GAS_URL belum diatur di Environment Variables Cloudflare");
-  const res = await fetch(env.GAS_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      secret: env.GAS_SECRET || "RAHASIA_SPMB_WP_2027",
-      ...payload
-    })
-  });
-  return await res.json();
-}
-
-function hitungKlasemen(allData) {
-  const hasil = {};
-  for (const j of SCHOOL.jurusan) {
-    const kandidat = allData
-      .filter(p => p.status !== "Ditolak" && p.jurusan1 === j.kode)
-      .map(p => ({
-        nomor: p.nomor,
-        nisn: p.nisn,
-        nama: p.nama,
-        asalSekolah: p.asal_sekolah,
-        nilaiRata: parseFloat(p.nilai_rata) || 0,
-        status: p.status,
-        createdAt: p.created_at
-      }))
-      .sort((a, b) => b.nilaiRata - a.nilaiRata || new Date(a.createdAt) - new Date(b.createdAt));
-
-    hasil[j.kode] = {
-      kode: j.kode,
-      nama: j.nama,
-      kuota: j.kuota,
-      totalPeminat: kandidat.length,
-      daftar: kandidat.slice(0, j.kuota).map((item, idx) => ({
-        peringkat: idx + 1,
-        ...item
-      }))
-    };
-  }
-  return hasil;
-}
-
-async function handleInfo(env) {
-  const res = await callGAS(env, { action: "getAll" });
-  if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
-  const all = res.data || [];
-  const jurusan = SCHOOL.jurusan.map(j => ({
-    ...j,
-    terisi: all.filter(p => p.status !== "Ditolak" && p.jurusan1 === j.kode).length
-  }));
-  return json({ ...SCHOOL, jurusan, totalPendaftar: all.length });
-}
-
-async function handleKlasemen(env) {
-  const res = await callGAS(env, { action: "getAll" });
-  if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
-  const klasemen = hitungKlasemen(res.data || []);
-  return json({ ok: true, jurusan: SCHOOL.jurusan, klasemen });
-}
-
-async function handleDaftar(request, env) {
-  const b = await readBody(request);
-  const teks = v => String(v || "").trim().slice(0, 300);
-  const nilaiRata = parseFloat(b.nilaiRata);
-
-  const d = {
-    nama: teks(b.nama),
-    nisn: teks(b.nisn),
-    nik: teks(b.nik),
-    nkk: teks(b.nkk),
-    agama: teks(b.agama),
-    golongan_darah: teks(b.golonganDarah || "Tidak Tahu"),
-    tempat_lahir: teks(b.tempatLahir),
-    tanggal_lahir: teks(b.tanggalLahir),
-    jenis_kelamin: teks(b.jenisKelamin),
-    asal_sekolah: teks(b.asalSekolah),
-    alamat: teks(b.alamat),
-    alamat_ortu: teks(b.alamatOrtu || b.alamat),
-    hp: teks(b.hp),
-    hp_ortu: teks(b.hpOrtu),
-    hp_lain: teks(b.hpLain),
-    email: teks(b.email),
-    nama_ayah: teks(b.namaAyah),
-    pekerjaan_ayah: teks(b.pekerjaanAyah),
-    nama_ibu: teks(b.namaIbu),
-    pekerjaan_ibu: teks(b.pekerjaanIbu),
-    nama_ortu: teks(b.namaOrtu),
-    rekomendasi: teks(b.rekomendasi),
-    info_siswa_wp: teks(b.infoSiswaWp),
-    jurusan1: teks(b.jurusan1),
-    jurusan2: teks(b.jurusan2),
-    nilai_rata: isNaN(nilaiRata) ? 0 : Number(nilaiRata.toFixed(2)),
-    files: b.files || {}
-  };
-
-  const hpOK = v => /^(?:\+62|62|0)8\d{7,11}$/.test(v);
-  const kode = SCHOOL.jurusan.map(j => j.kode);
-  if (d.nama.length < 3) return json({ ok: false, pesan: "Nama lengkap minimal 3 huruf" }, 400);
-  if (!/^\d{10}$/.test(d.nisn)) return json({ ok: false, pesan: "NISN harus 10 digit angka" }, 400);
-  if (!/^\d{16}$/.test(d.nik)) return json({ ok: false, pesan: "NIK harus 16 digit angka" }, 400);
-  if (isNaN(nilaiRata) || nilaiRata < 0 || nilaiRata > 100) return json({ ok: false, pesan: "Nilai rata-rata semester 1–5 harus antara 0 - 100" }, 400);
-  if (!d.tempat_lahir || !d.tanggal_lahir) return json({ ok: false, pesan: "Tempat dan tanggal lahir wajib diisi" }, 400);
-  if (!["L", "P"].includes(d.jenis_kelamin)) return json({ ok: false, pesan: "Pilih jenis kelamin" }, 400);
-  if (d.asal_sekolah.length < 3) return json({ ok: false, pesan: "Asal sekolah wajib diisi" }, 400);
-  if (d.alamat.length < 10) return json({ ok: false, pesan: "Alamat terlalu singkat" }, 400);
-  if (!hpOK(d.hp)) return json({ ok: false, pesan: "Nomor HP/WA siswa tidak valid" }, 400);
-  if (!d.nama_ortu) return json({ ok: false, pesan: "Nama orang tua/wali wajib diisi" }, 400);
-  if (!hpOK(d.hp_ortu)) return json({ ok: false, pesan: "Nomor HP/WA orang tua tidak valid" }, 400);
-  if (!kode.includes(d.jurusan1)) return json({ ok: false, pesan: "Pilihan jurusan 1 tidak valid" }, 400);
-  if (d.jurusan2 && (!kode.includes(d.jurusan2) || d.jurusan2 === d.jurusan1)) return json({ ok: false, pesan: "Pilihan jurusan 2 harus berbeda dari pilihan 1" }, 400);
-  if (!d.files.kk || !d.files.akta || !d.files.rapor || !d.files.foto) return json({ ok: false, pesan: "Semua dokumen syarat (KK, Akta, Rapor, Pas Foto) wajib diunggah" }, 400);
-  if (b.setuju !== true) return json({ ok: false, pesan: "Centang pernyataan kebenaran data" }, 400);
-
-  const tahun = SCHOOL.tahunAjaran.slice(0, 4);
-  const res = await callGAS(env, { action: "insert", tahun, data: d });
-
-  if (!res.ok) return json({ ok: false, pesan: res.pesan }, res.status || 500);
-  return json({ ok: true, nomor: res.nomor });
-}
-
-async function handleStatus(query, env) {
-  const res = await callGAS(env, { action: "getAll" });
-  if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
-  const all = res.data || [];
-  const q = query.trim().toLowerCase();
-
-  const data = all.find(p =>
-    String(p.nomor || "").toLowerCase() === q ||
-    String(p.nisn || "").toLowerCase() === q
-  );
-  if (!data) return json({ ok: false, pesan: "ID Pendaftaran atau NISN tidak ditemukan" }, 404);
-
-  const nj = k => (SCHOOL.jurusan.find(j => j.kode === k) || {}).nama || k;
-  const klasemen = hitungKlasemen(all);
-  const masukKlasemen = klasemen[data.jurusan1]?.daftar.find(x => x.nomor === data.nomor);
-
-  return json({
-    ok: true,
-    data: {
-      nomor: data.nomor,
-      nisn: data.nisn,
-      nama: data.nama,
-      asalSekolah: data.asal_sekolah,
-      nilaiRata: data.nilai_rata || "-",
-      jurusan1: nj(data.jurusan1),
-      jurusan2: data.jurusan2 ? nj(data.jurusan2) : "-",
-      status: data.status,
-      tanggalDaftar: data.created_at,
-      peringkatKlasemen: masukKlasemen
-        ? `Peringkat #${masukKlasemen.peringkat} (Masuk Kuota)`
-        : "Tidak Masuk Kuota / Tidak Terdaftar di Klasemen"
-    }
-  });
-}
-
-async function handleLogin(request, env) {
-  const { password } = await readBody(request);
-  const adminPass = env.ADMIN_PASSWORD || "Dimas123";
-  if (password !== adminPass) return json({ ok: false, pesan: "Password salah" }, 401);
-  const token = crypto.randomUUID();
-  tokens.set(token, Date.now() + 12 * 3600 * 1000);
-  return json({ ok: true, token });
-}
-
-async function handleGetPendaftar(env) {
-  const res = await callGAS(env, { action: "getAll" });
-  if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
-
-  const toCamel = p => ({
-    id: p.id || p.nomor,
-    nomor: p.nomor,
-    nama: p.nama,
-    nisn: p.nisn,
-    nik: p.nik,
-    nkk: p.nkk || "",
-    agama: p.agama || "",
-    golonganDarah: p.golongan_darah || "Tidak Tahu",
-    tempatLahir: p.tempat_lahir,
-    tanggalLahir: p.tanggal_lahir,
-    jenisKelamin: p.jenis_kelamin,
-    asalSekolah: p.asal_sekolah,
-    alamat: p.alamat,
-    alamatOrtu: p.alamat_ortu || p.alamat,
-    hp: p.hp,
-    hpOrtu: p.hp_ortu,
-    hpLain: p.hp_lain || "",
-    email: p.email,
-    namaAyah: p.nama_ayah || "",
-    pekerjaanAyah: p.pekerjaan_ayah || "",
-    namaIbu: p.nama_ibu || "",
-    pekerjaanIbu: p.pekerjaan_ibu || "",
-    namaOrtu: p.nama_ortu,
-    rekomendasi: p.rekomendasi || "",
-    infoSiswaWp: p.info_siswa_wp || "",
-    jurusan1: p.jurusan1,
-    jurusan2: p.jurusan2,
-    nilaiRata: p.nilai_rata,
-    linkKK: p.link_kk,
-    linkAkta: p.link_akta,
-    linkRapor: p.link_rapor,
-    linkFoto: p.link_foto,
-    linkFolder: p.link_folder,
-    status: p.status,
-    createdAt: p.created_at
-  });
-
-  const sorted = (res.data || []).reverse().map(toCamel);
-  return json({ ok: true, data: sorted, statusList: STATUS_LIST, jurusan: SCHOOL.jurusan });
-}
-
-async function handleUpdateStatus(id, request, env) {
-  const { status } = await readBody(request);
-  if (!STATUS_LIST.includes(status)) return json({ ok: false, pesan: "Status tidak valid" }, 400);
-  const res = await callGAS(env, { action: "updateStatus", id, nomor: id, status });
-  if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
-  return json({ ok: true });
-}
-
-async function handleDelete(id, env) {
-  const res = await callGAS(env, { action: "delete", id, nomor: id });
-  if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
-  return json({ ok: true });
-}
-
-export async function onRequest(context) {
-  const { request, params, env } = context;
-  const path = params.path || [];
-  const method = request.method;
-
+$("#formLogin").addEventListener("submit", async e => {
+  e.preventDefault();
   try {
-    if (path[0] === "info" && method === "GET") return await handleInfo(env);
-    if (path[0] === "klasemen" && method === "GET") return await handleKlasemen(env);
-    if (path[0] === "daftar" && method === "POST") return await handleDaftar(request, env);
-    if (path[0] === "status" && path[1] && method === "GET") return await handleStatus(decodeURIComponent(path[1]), env);
-    if (path[0] === "admin" && path[1] === "login" && method === "POST") return await handleLogin(request, env);
-    if (path[0] === "admin" && path[1] === "pendaftar" && !path[2] && method === "GET") {
-      const err = auth(request); if (err) return err;
-      return await handleGetPendaftar(env);
-    }
-    if (path[0] === "admin" && path[1] === "pendaftar" && path[2] && method === "PATCH") {
-      const err = auth(request); if (err) return err;
-      return await handleUpdateStatus(decodeURIComponent(path[2]), request, env);
-    }
-    if (path[0] === "admin" && path[1] === "pendaftar" && path[2] && method === "DELETE") {
-      const err = auth(request); if (err) return err;
-      return await handleDelete(decodeURIComponent(path[2]), env);
-    }
-  } catch (e) {
-    return json({ ok: false, pesan: e.message }, 500);
+    const r = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: $("#adminPass").value })
+    });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.pesan || "Login gagal");
+    token = j.token;
+    sessionStorage.setItem("spmbToken", token);
+    $("#adminPass").value = "";
+    tampilDash();
+    toast("Selamat datang, admin 👋");
+  } catch (err) {
+    toast(err.message, "err");
+  }
+});
+
+async function muatData() {
+  try {
+    const j = await api("/api/admin/pendaftar");
+    DATA = (j.data || []).map(p => ({ ...p, id: p.id || p.nomor }));
+    JUR = j.jurusan || [];
+    STATUS = j.statusList || STATUS;
+    const fj = $("#fJurusan");
+    if (fj.options.length <= 1) JUR.forEach(x => fj.add(new Option(x.kode + " — " + x.nama, x.kode)));
+    render();
+  } catch (err) {
+    toast(err.message, "err");
+  }
+}
+
+function render() {
+  const q = $("#q").value.toLowerCase();
+  const fs = $("#fStatus").value;
+  const fj = $("#fJurusan").value;
+  const rows = DATA.filter(p =>
+    (!fs || p.status === fs) &&
+    (!fj || p.jurusan1 === fj || p.jurusan2 === fj) &&
+    (!q || [p.nama, p.nomor, p.nisn, p.asalSekolah].join(" ").toLowerCase().includes(q))
+  );
+  $("#adminStats").innerHTML = [["Total", DATA.length], ...STATUS.map(s => [s, DATA.filter(p => p.status === s).length])]
+    .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${esc(k)}</span></div>`).join("");
+  $("#tbody").innerHTML = rows.length ? rows.map(p => {
+    const rowId = esc(p.id || p.nomor || p.nisn || "");
+    return `
+    <tr data-id="${rowId}">
+      <td class="mono">${esc(p.nomor)}</td>
+      <td><b>${esc(p.nama)}</b><br><small>${esc(p.asalSekolah)}</small></td>
+      <td class="mono">${esc(p.nisn)}</td>
+      <td><span class="chip">${esc(p.jurusan1)}</span>${p.jurusan2 ? `<span class="chip">${esc(p.jurusan2)}</span>` : ""}</td>
+      <td>${esc(p.hp)}</td>
+      <td><select class="st-select ${stClass[p.status] || ""}" data-id="${rowId}">${STATUS.map(s => `<option${s === p.status ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></td>
+      <td>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="icon-btn" data-print="${rowId}" title="Cetak Formulir PDF" type="button" style="background:rgba(10,132,255,0.14);color:#0a6cff;">🖨️</button>
+          <button class="icon-btn" data-del="${rowId}" title="Hapus" type="button">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="7" class="empty">Belum ada data yang cocok.</td></tr>`;
+  $("#dashInfo").textContent = `Menampilkan ${rows.length} dari ${DATA.length} pendaftar · klik baris untuk detail lengkap.`;
+}
+
+$("#q").addEventListener("input", render);
+$("#fStatus").addEventListener("change", render);
+$("#fJurusan").addEventListener("change", render);
+$("#btnRefresh").addEventListener("click", muatData);
+$("#btnLogout").addEventListener("click", () => keluar());
+
+$("#tbody").addEventListener("click", async e => {
+  const printBtn = e.target.closest("[data-print]");
+  if (printBtn) {
+    e.stopPropagation();
+    const id = printBtn.dataset.print;
+    const p = DATA.find(x => String(x.id || x.nomor || x.nisn) === String(id));
+    if (!p) return toast("Data pendaftar tidak ditemukan", "err");
+    cetakFormulirPDF(p);
+    return;
   }
 
-  return json({ ok: false, pesan: "Endpoint tidak ditemukan" }, 404);
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    e.stopPropagation();
+    const id = del.dataset.del;
+    if (!id || id === "undefined") return toast("ID pendaftar tidak valid", "err");
+    const p = DATA.find(x => String(x.id || x.nomor || x.nisn) === String(id));
+    const label = p ? `${p.nama} (${p.nomor})` : id;
+    if (!confirm(`Hapus data ${label}?`)) return;
+    try {
+      await api("/api/admin/pendaftar/" + encodeURIComponent(id), { method: "DELETE" });
+      toast("Data dihapus");
+      muatData();
+    } catch (err) {
+      toast(err.message, "err");
+    }
+    return;
+  }
+
+  if (e.target.closest("select")) return;
+  const tr = e.target.closest("tr[data-id]");
+  if (tr) detail(tr.dataset.id);
+});
+
+$("#tbody").addEventListener("change", async e => {
+  const sel = e.target.closest(".st-select");
+  if (!sel) return;
+  try {
+    await api("/api/admin/pendaftar/" + encodeURIComponent(sel.dataset.id), { method: "PATCH", body: JSON.stringify({ status: sel.value }) });
+    const p = DATA.find(x => String(x.id || x.nomor) === String(sel.dataset.id));
+    if (p) p.status = sel.value;
+    render();
+    toast("Status diperbarui");
+  } catch (err) {
+    toast(err.message, "err");
+    muatData();
+  }
+});
+
+function formatTanggalIndoShort(str) {
+  if (!str) return "";
+  const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return String(str);
 }
+
+function formatWaktuCetak(str) {
+  if (!str) return "";
+  const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2}:\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]} ${m[4]}`;
+  return String(str);
+}
+
+function cetakFormulirPDF(p) {
+  const nj = k => (JUR.find(j => j.kode === k) || {}).nama || k || "";
+  const val = (v, fb = "") => (v !== undefined && v !== null && String(v).trim() !== "" ? String(v).trim() : fb);
+
+  const noDaftar = val(p.nomor);
+  const nama = val(p.nama).toUpperCase();
+  const tempatLahir = val(p.tempatLahir).toUpperCase();
+  const tanggalLahir = formatTanggalIndoShort(val(p.tanggalLahir));
+  const jk = p.jenisKelamin === "L" ? "LAKI-LAKI" : (p.jenisKelamin === "P" ? "PEREMPUAN" : val(p.jenisKelamin).toUpperCase());
+  const golDarah = val(p.golonganDarah, "Tidak Tahu");
+  const asalSekolah = val(p.asalSekolah).toUpperCase();
+  const nisn = val(p.nisn);
+  const agama = val(p.agama).toUpperCase();
+  const nkk = val(p.nkk);
+  const nik = val(p.nik);
+  const alamat = val(p.alamat).toUpperCase();
+  const namaAyah = val(p.namaAyah);
+  const kerjaAyah = val(p.pekerjaanAyah).toUpperCase();
+  const namaIbu = val(p.namaIbu);
+  const kerjaIbu = val(p.pekerjaanIbu).toUpperCase();
+  const alamatOrtu = val(p.alamatOrtu || p.alamat);
+
+  // Bagian Wali (17.1 - 17.4) tetap utuh pada hasil cetak PDF
+  const namaWali = val(p.namaWali);
+  const kerjaWali = val(p.pekerjaanWali);
+  const hubWali = val(p.hubunganWali);
+  const alamatWali = val(p.alamatWali);
+
+  const j1 = nj(p.jurusan1).toUpperCase();
+  const j2 = p.jurusan2 ? nj(p.jurusan2).toUpperCase() : "";
+  const minatJurusan = j2 ? `${j1} / ${j2}` : j1;
+
+  const hpSiswa = val(p.hp);
+  const hpOrtu = val(p.hpOrtu);
+  const hpLain = val(p.hpLain);
+  const rekomendasi = val(p.rekomendasi);
+  const infoSiswaWp = val(p.infoSiswaWp);
+  const waktuDaftar = formatWaktuCetak(val(p.createdAt));
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>CETAK SPMB 2027_2028 SMK WP __${noDaftar}__${nama}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm 14mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 9.6pt; color: #000; line-height: 1.32; }
+    .kop { display: flex; align-items: center; border-bottom: 3px double #000; padding-bottom: 6px; margin-bottom: 8px; }
+    .kop-text { flex: 1; text-align: center; }
+    .kop-text .yayasan { font-size: 10.5pt; font-weight: bold; }
+    .kop-text .sekolah { font-size: 14.5pt; font-weight: bold; }
+    .kop-text .prodi { font-size: 8pt; margin-top: 2px; }
+    .kop-text .alamat { font-size: 8pt; margin-top: 2px; }
+    .judul { text-align: center; font-weight: bold; font-size: 10.8pt; margin: 8px 0 10px; line-height: 1.35; }
+    table.form-table { width: 100%; border-collapse: collapse; }
+    table.form-table td { padding: 1.8px 4px; vertical-align: top; font-size: 9.5pt; }
+    .no { width: 30px; }
+    .lbl { width: 245px; }
+    .sep { width: 12px; text-align: center; }
+    .sub { padding-left: 16px; }
+    .ttd-wrap { margin-top: 18px; display: flex; justify-content: flex-end; }
+    .ttd-box { width: 260px; text-align: center; font-size: 9.5pt; }
+    .ttd-space { height: 52px; }
+    .ttd-nama { font-weight: bold; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="kop">
+    <div class="kop-text">
+      <div class="yayasan">YAYASAN WIYATA WIDYA PRAJA UNGARAN</div>
+      <div class="sekolah">SMK WIDYA PRAJA UNGARAN</div>
+      <div class="prodi">
+        Program Keahlian: 1) Manajemen Perkantoran dan Layanan Bisnis; 2) Akuntansi dan Keuangan Lembaga;<br>
+        3) Busana; 4) Kuliner; 5) Teknik Otomotif; 6) Desain Komunikasi Visual
+      </div>
+      <div class="alamat">
+        Jl. Jend. Gatot Subroto 63, Ungaran 50517, Telp./Fax.: (024) 6923124,<br>
+        Website : www.smkwidyapraja.sch.id; E.mail: smk.wpung@yahoo.co.id; Facebook: smk widya praja ungaran
+      </div>
+    </div>
+  </div>
+
+  <div class="judul">
+    FORMULIR PENDAFTARAN SISTEM PENERIMAAN MURID BARU<br>
+    TAHUN PELAJARAN 2027/2028
+  </div>
+
+  <table class="form-table">
+    <tr><td class="no">1.</td><td class="lbl">Nomor Pendaftaran Online</td><td class="sep">:</td><td><strong>${esc(noDaftar)}</strong></td></tr>
+    <tr><td class="no">2.</td><td class="lbl">Nama Lengkap</td><td class="sep">:</td><td>${esc(nama)}</td></tr>
+    <tr><td class="no">3.</td><td class="lbl">Tempat Lahir</td><td class="sep">:</td><td>${esc(tempatLahir)}</td></tr>
+    <tr><td class="no">4.</td><td class="lbl">Tanggal Lahir</td><td class="sep">:</td><td>${esc(tanggalLahir)}</td></tr>
+    <tr><td class="no">5.</td><td class="lbl">Jenis Kelamin</td><td class="sep">:</td><td>${esc(jk)}</td></tr>
+    <tr><td class="no">6.</td><td class="lbl">Golongan Darah</td><td class="sep">:</td><td>${esc(golDarah)}</td></tr>
+    <tr><td class="no">7.</td><td class="lbl">Asal Sekolah</td><td class="sep">:</td><td></td></tr>
+    <tr><td class="no"></td><td class="lbl sub">7.1 SMP/MTs</td><td class="sep">:</td><td>${esc(asalSekolah)}</td></tr>
+    <tr><td class="no"></td><td class="lbl sub">7.2 NISN</td><td class="sep">:</td><td>${esc(nisn)}</td></tr>
+    <tr><td class="no">8.</td><td class="lbl">Agama</td><td class="sep">:</td><td>${esc(agama)}</td></tr>
+    <tr><td class="no">9.</td><td class="lbl">Nomor Kartu Keluarga (NKK)</td><td class="sep">:</td><td>${esc(nkk)}</td></tr>
+    <tr><td class="no">10.</td><td class="lbl">Nomor Induk Keluarga (NIK)</td><td class="sep">:</td><td>${esc(nik)}</td></tr>
+    <tr><td class="no">11.</td><td class="lbl">Alamat Calon Peserta</td><td class="sep">:</td><td>${esc(alamat)}</td></tr>
+    <tr><td class="no">12.</td><td class="lbl">Nama Ayah</td><td class="sep">:</td><td>${esc(namaAyah)}</td></tr>
+    <tr><td class="no">13.</td><td class="lbl">Pekerjaan Ayah</td><td class="sep">:</td><td>${esc(kerjaAyah)}</td></tr>
+    <tr><td class="no">14.</td><td class="lbl">Nama Ibu</td><td class="sep">:</td><td>${esc(namaIbu)}</td></tr>
+    <tr><td class="no">15.</td><td class="lbl">Pekerjaan Ibu</td><td class="sep">:</td><td>${esc(kerjaIbu)}</td></tr>
+    <tr><td class="no">16.</td><td class="lbl">Alamat Orang Tua</td><td class="sep">:</td><td>${esc(alamatOrtu)}</td></tr>
+    <tr><td class="no">17.</td><td class="lbl">Apabila Calon Siswa Ikut Wali</td><td class="sep">:</td><td></td></tr>
+    <tr><td class="no"></td><td class="lbl sub">17.1 Nama Wali</td><td class="sep">:</td><td>${esc(namaWali)}</td></tr>
+    <tr><td class="no"></td><td class="lbl sub">17.2 Pekerjaan Wali</td><td class="sep">:</td><td>${esc(kerjaWali)}</td></tr>
+    <tr><td class="no"></td><td class="lbl sub">17.3 Hubungan dengan Wali</td><td class="sep">:</td><td>${esc(hubWali)}</td></tr>
+    <tr><td class="no"></td><td class="lbl sub">17.4 Alamat Wali</td><td class="sep">:</td><td>${esc(alamatWali)}</td></tr>
+    <tr><td class="no">18.</td><td class="lbl">Minat ke Program Keahlian</td><td class="sep">:</td><td><strong>${esc(minatJurusan)}</strong></td></tr>
+    <tr><td class="no">19.</td><td class="lbl">No. Telepon/HP/ Siswa</td><td class="sep">:</td><td>${esc(hpSiswa)}</td></tr>
+    <tr><td class="no">20.</td><td class="lbl">No. Telepon/HP/ Orangtua/Wali</td><td class="sep">:</td><td>${esc(hpOrtu)}</td></tr>
+    <tr><td class="no">21.</td><td class="lbl">No. Telepon/HP/Lainnya</td><td class="sep">:</td><td>${esc(hpLain)}</td></tr>
+    <tr><td class="no">22.</td><td class="lbl">Rekomendasi dari</td><td class="sep">:</td><td>${esc(rekomendasi)}</td></tr>
+    <tr><td class="no">23.</td><td class="lbl">Informasi dari Siswa/i SMK WP</td><td class="sep">:</td><td>${esc(infoSiswaWp)}</td></tr>
+  </table>
+
+  <div class="ttd-wrap">
+    <div class="ttd-box">
+      <div>Ungaran, ${esc(waktuDaftar)}</div>
+      <div>Calon Peserta Didik,</div>
+      <div class="ttd-space"></div>
+      <div class="ttd-nama">${esc(nama)}</div>
+    </div>
+  </div>
+
+  <script>
+    window.onload = function() { window.print(); };
+  </script>
+</body>
+</html>`;
+
+  const win = window.open("", "_blank", "width=900,height=1100");
+  if (!win) {
+    toast("Izinkan pop-up browser untuk mencetak PDF", "err");
+    return;
+  }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+}
+
+function detail(id) {
+  const p = DATA.find(x => String(x.id || x.nomor) === String(id));
+  if (!p) return;
+  const nj = k => (JUR.find(j => j.kode === k) || {}).nama || k || "-";
+  const rows = [
+    ["Nomor", p.nomor], ["Status", p.status], ["Nama", p.nama], ["NISN", p.nisn],
+    ["NKK", p.nkk || "-"], ["NIK", p.nik], ["Agama", p.agama || "-"],
+    ["Gol. Darah", p.golonganDarah || "Tidak Tahu"],
+    ["Nilai Rata-rata", p.nilaiRata || "-"],
+    ["TTL", p.tempatLahir + ", " + tgl(p.tanggalLahir)],
+    ["Jenis Kelamin", p.jenisKelamin === "L" ? "Laki-laki" : "Perempuan"],
+    ["Asal Sekolah", p.asalSekolah], ["Jurusan 1", nj(p.jurusan1)],
+    ["Jurusan 2", p.jurusan2 ? nj(p.jurusan2) : "-"],
+    ["Alamat Siswa", p.alamat], ["Alamat Ortu", p.alamatOrtu || "-"],
+    ["Ayah", `${p.namaAyah || "-"} (${p.pekerjaanAyah || "-"})`],
+    ["Ibu", `${p.namaIbu || "-"} (${p.pekerjaanIbu || "-"})`],
+    ["HP/WA Siswa", p.hp], ["HP/WA Ortu", p.hpOrtu], ["HP Lainnya", p.hpLain || "-"],
+    ["Email", p.email || "-"], ["Rekomendasi", p.rekomendasi || "-"],
+    ["Info Siswa WP", p.infoSiswaWp || "-"],
+    ["Waktu Daftar", new Date(p.createdAt).toLocaleString("id-ID")]
+  ];
+  const berkasHtml = `
+    <div class="info-row">
+      <span class="k">Berkas & Folder</span>
+      <span class="v" style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${p.linkKK ? `<a class="btn ghost small" href="${esc(p.linkKK)}" target="_blank" rel="noopener">📄 KK</a>` : ""}
+        ${p.linkAkta ? `<a class="btn ghost small" href="${esc(p.linkAkta)}" target="_blank" rel="noopener">📄 Akta</a>` : ""}
+        ${p.linkRapor ? `<a class="btn ghost small" href="${esc(p.linkRapor)}" target="_blank" rel="noopener">📄 Rapor</a>` : ""}
+        ${p.linkFoto ? `<a class="btn ghost small" href="${esc(p.linkFoto)}" target="_blank" rel="noopener">🖼️ Foto</a>` : ""}
+        ${p.linkFolder ? `<a class="btn primary small" href="${esc(p.linkFolder)}" target="_blank" rel="noopener">📁 Folder</a>` : ""}
+        <button class="btn ghost small" type="button" onclick="cetakFormulirPDF(DATA.find(x => String(x.id || x.nomor) === '${esc(p.id || p.nomor)}'))">🖨️ Cetak PDF</button>
+      </span>
+    </div>
+  `;
+  $("#modalBody").innerHTML = rows.map(([k, v]) => `<div class="info-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join("") + berkasHtml;
+  $("#overlay").hidden = false;
+}
+
+$("#modalClose").addEventListener("click", () => $("#overlay").hidden = true);
+$("#overlay").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#overlay").hidden = true; });
+
+$("#btnCsv").addEventListener("click", () => {
+  const head = ["Nomor", "Nama", "NISN", "NKK", "NIK", "Agama", "GolDarah", "NilaiRata", "TempatLahir", "TanggalLahir", "JK", "AsalSekolah", "Alamat", "AlamatOrtu", "NamaAyah", "PekerjaanAyah", "NamaIbu", "PekerjaanIbu", "HP", "HPortu", "HPLain", "Email", "Rekomendasi", "InfoSiswaWP", "Jurusan1", "Jurusan2", "Status", "WaktuDaftar"];
+  const baris = DATA.map(p => [p.nomor, p.nama, p.nisn, p.nkk, p.nik, p.agama, p.golonganDarah, p.nilaiRata, p.tempatLahir, p.tanggalLahir, p.jenisKelamin, p.asalSekolah, p.alamat, p.alamatOrtu, p.namaAyah, p.pekerjaanAyah, p.namaIbu, p.pekerjaanIbu, p.hp, p.hpOrtu, p.hpLain, p.email, p.rekomendasi, p.infoSiswaWp, p.jurusan1, p.jurusan2, p.status, p.createdAt]);
+  const csv = "\uFEFF" + [head, ...baris].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "pendaftar-spmb.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("CSV diunduh ⬇️");
+});
+
+if (token) tampilDash();
