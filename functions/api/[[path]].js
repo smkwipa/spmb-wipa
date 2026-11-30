@@ -128,15 +128,26 @@ async function handleDaftar(request, env) {
     nama: teks(b.nama),
     nisn: teks(b.nisn),
     nik: teks(b.nik),
+    nkk: teks(b.nkk),
+    agama: teks(b.agama),
+    golongan_darah: teks(b.golonganDarah || "Tidak Tahu"),
     tempat_lahir: teks(b.tempatLahir),
     tanggal_lahir: teks(b.tanggalLahir),
     jenis_kelamin: teks(b.jenisKelamin),
     asal_sekolah: teks(b.asalSekolah),
     alamat: teks(b.alamat),
+    alamat_ortu: teks(b.alamatOrtu || b.alamat),
     hp: teks(b.hp),
-    email: teks(b.email),
-    nama_ortu: teks(b.namaOrtu),
     hp_ortu: teks(b.hpOrtu),
+    hp_lain: teks(b.hpLain),
+    email: teks(b.email),
+    nama_ayah: teks(b.namaAyah),
+    pekerjaan_ayah: teks(b.pekerjaanAyah),
+    nama_ibu: teks(b.namaIbu),
+    pekerjaan_ibu: teks(b.pekerjaanIbu),
+    nama_ortu: teks(b.namaOrtu),
+    rekomendasi: teks(b.rekomendasi),
+    info_siswa_wp: teks(b.infoSiswaWp),
     jurusan1: teks(b.jurusan1),
     jurusan2: teks(b.jurusan2),
     nilai_rata: isNaN(nilaiRata) ? 0 : Number(nilaiRata.toFixed(2)),
@@ -217,17 +228,41 @@ async function handleGetPendaftar(env) {
   if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
 
   const toCamel = p => ({
-    id: p.id, nomor: p.nomor, nama: p.nama, nisn: p.nisn, nik: p.nik,
-    tempatLahir: p.tempat_lahir, tanggalLahir: p.tanggal_lahir,
-    jenisKelamin: p.jenis_kelamin, asalSekolah: p.asal_sekolah,
-    alamat: p.alamat, hp: p.hp, email: p.email,
-    namaOrtu: p.nama_ortu, hpOrtu: p.hp_ortu,
-    jurusan1: p.jurusan1, jurusan2: p.jurusan2,
+    id: p.id || p.nomor,
+    nomor: p.nomor,
+    nama: p.nama,
+    nisn: p.nisn,
+    nik: p.nik,
+    nkk: p.nkk || "",
+    agama: p.agama || "",
+    golonganDarah: p.golongan_darah || "Tidak Tahu",
+    tempatLahir: p.tempat_lahir,
+    tanggalLahir: p.tanggal_lahir,
+    jenisKelamin: p.jenis_kelamin,
+    asalSekolah: p.asal_sekolah,
+    alamat: p.alamat,
+    alamatOrtu: p.alamat_ortu || p.alamat,
+    hp: p.hp,
+    hpOrtu: p.hp_ortu,
+    hpLain: p.hp_lain || "",
+    email: p.email,
+    namaAyah: p.nama_ayah || "",
+    pekerjaanAyah: p.pekerjaan_ayah || "",
+    namaIbu: p.nama_ibu || "",
+    pekerjaanIbu: p.pekerjaan_ibu || "",
+    namaOrtu: p.nama_ortu,
+    rekomendasi: p.rekomendasi || "",
+    infoSiswaWp: p.info_siswa_wp || "",
+    jurusan1: p.jurusan1,
+    jurusan2: p.jurusan2,
     nilaiRata: p.nilai_rata,
-    linkKK: p.link_kk, linkAkta: p.link_akta,
-    linkRapor: p.link_rapor, linkFoto: p.link_foto,
+    linkKK: p.link_kk,
+    linkAkta: p.link_akta,
+    linkRapor: p.link_rapor,
+    linkFoto: p.link_foto,
     linkFolder: p.link_folder,
-    status: p.status, createdAt: p.created_at
+    status: p.status,
+    createdAt: p.created_at
   });
 
   const sorted = (res.data || []).reverse().map(toCamel);
@@ -237,13 +272,13 @@ async function handleGetPendaftar(env) {
 async function handleUpdateStatus(id, request, env) {
   const { status } = await readBody(request);
   if (!STATUS_LIST.includes(status)) return json({ ok: false, pesan: "Status tidak valid" }, 400);
-  const res = await callGAS(env, { action: "updateStatus", id, status });
+  const res = await callGAS(env, { action: "updateStatus", id, nomor: id, status });
   if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
   return json({ ok: true });
 }
 
 async function handleDelete(id, env) {
-  const res = await callGAS(env, { action: "delete", id });
+  const res = await callGAS(env, { action: "delete", id, nomor: id });
   if (!res.ok) return json({ ok: false, pesan: res.pesan }, 500);
   return json({ ok: true });
 }
@@ -265,11 +300,11 @@ export async function onRequest(context) {
     }
     if (path[0] === "admin" && path[1] === "pendaftar" && path[2] && method === "PATCH") {
       const err = auth(request); if (err) return err;
-      return await handleUpdateStatus(path[2], request, env);
+      return await handleUpdateStatus(decodeURIComponent(path[2]), request, env);
     }
     if (path[0] === "admin" && path[1] === "pendaftar" && path[2] && method === "DELETE") {
       const err = auth(request); if (err) return err;
-      return await handleDelete(path[2], env);
+      return await handleDelete(decodeURIComponent(path[2]), env);
     }
   } catch (e) {
     return json({ ok: false, pesan: e.message }, 500);

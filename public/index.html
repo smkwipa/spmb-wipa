@@ -1,134 +1,42 @@
-<!DOCTYPE html>
-<html lang="id" data-theme="light">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SPMB — SMK Widya Praja Ungaran</title>
-  <meta name="description" content="Sistem Penerimaan Murid Baru SMK Widya Praja Ungaran. Daftar online, cek status, dan lihat info jurusan.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-  <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-  <header class="menubar">
-    <div class="mb-left">
-      <span>🎓</span>
-      <strong>SMK Widya Praja Ungaran</strong>
-      <span class="mb-sub">SPMB <span class="ta">2027/2028</span></span>
-    </div>
-    <div class="mb-right">
-      <button id="themeBtn" class="mb-btn" title="Ganti tema">🌙</button>
-      <span id="clock" class="mb-clock"></span>
-    </div>
-  </header>
-
-  <main class="desktop">
-    <section class="window">
-      <div class="titlebar">
-        <div class="traffic">
-          <button class="tl red" id="tlRed" type="button" title="Tutup"></button>
-          <button class="tl yellow" id="tlYellow" type="button" title="Minimize"></button>
-          <button class="tl green" id="tlGreen" type="button" title="Zoom"></button>
-        </div>
-        <div class="win-title" id="winTitle">Beranda — SPMB</div>
-        <span class="win-badge">🎓</span>
-      </div>
-      <div class="window-body">
-        <aside class="sidebar">
-          <div class="side-label">Menu SPMB</div>
-          <button class="nav-item active" data-page="beranda">🏠 Beranda</button>
-          <button class="nav-item" data-page="jurusan">🎓 Program Keahlian</button>
-          <button class="nav-item" data-page="alur">🗓️ Alur &amp; Syarat</button>
-          <button class="nav-item" data-page="daftar">📝 Daftar Online</button>
-          <button class="nav-item" data-page="cek">🔍 Cek Status</button>
-          <button class="nav-item" data-page="klasemen">🏆 Klasemen Jurusan</button>
-          <div class="side-label">Lainnya</div>
-          <a class="nav-item" href="/admin.html">⚙️ Admin</a>
-          <a class="nav-item" href="https://www.smkwidyapraja.sch.id/" target="_blank" rel="noopener">🧭 Website Sekolah</a>
-        </aside>
-
-        <div class="content">
-          <section id="beranda" class="page active">
-            <span class="badge-pill">🎓 SPMB Tahun Ajaran <span class="ta">…</span> — Pendaftaran Online Dibuka</span>
-            <h1 class="hero">SMK Widya Praja<br><span class="grad">Ungaran</span></h1>
-            <p class="hero-sub">SMK Bisa Hebat! · Terakreditasi A · NPSN 20320233</p>
-            <p class="hero-desc">Sekolah kejuruan swasta di Ungaran Barat, Kab. Semarang. Dengan 6 program keahlian, teaching factory, dan pembinaan karakter, kami siap mengantarmu menuju dunia kerja, wirausaha, atau perguruan tinggi.</p>
-            <div class="cta-row">
-              <button class="btn primary" data-page="daftar">📝 Daftar Sekarang</button>
-              <button class="btn ghost" data-page="cek">🔍 Cek Status</button>
-              <button class="btn ghost" data-page="klasemen">🏆 Klasemen</button>
-            </div>
-            <div class="stats">
-              <div class="stat"><b id="statPendaftar">0</b><span>Pendaftar Masuk</span></div>
-              <div class="stat"><b id="statKuota">0</b><span>Total Kuota</span></div>
-              <div class="stat"><b>6</b><span>Program Keahlian</span></div>
-              <div class="stat"><b>A</b><span>Akreditasi</span></div>
-            </div>
-            <div class="grid2">
-              <div class="card">
-                <h3>📍 Informasi Sekolah</h3>
-                <div id="infoRows"></div>
-              </div>
-              <div class="card">
-                <h3>⭐ Kenapa Widya Praja?</h3>
-                <ul class="tick">
-                  <li>Akreditasi A dan Sekolah Adiwiyata tingkat kabupaten</li>
-                  <li>18 ruang kelas, 2 lab komputer, perpustakaan, dan masjid</li>
-                  <li>Teaching factory: kantin boga, custom made, hingga desain grafis</li>
-                  <li>Ekstrakurikuler Futsal, PMR, Paskibra, dan lainnya</li>
-                  <li>Lokasi strategis di Jl. Gatot Subroto, pusat kota Ungaran</li>
-                </ul>
-              </div>
-            </div>
-            <p class="foot">© 2026 SMK Widya Praja Ungaran · Sumber data: <a href="https://www.smkwidyapraja.sch.id/" target="_blank" rel="noopener">smkwidyapraja.sch.id</a></p>
-          </section>
-
-          <section id="jurusan" class="page">
-            <h2 class="sec">Program Keahlian</h2>
-            <p class="sec-sub">Enam jurusan siap pakai, lengkap dengan praktik dan teaching factory. Kuota terisi diperbarui otomatis.</p>
-            <div class="jurusan-grid" id="jurusanGrid"></div>
-          </section>
-
-          <section id="alur" class="page">
-            <h2 class="sec">Alur &amp; Syarat Pendaftaran</h2>
-            <p class="sec-sub">Isi formulir &amp; upload berkas online → dapat ID pendaftaran permanen → verifikasi berkas → pantau klasemen &amp; status.</p>
-            <div class="alur-grid">
-              <div class="card">
-                <h3>🗓️ Jadwal Gelombang</h3>
-                <div id="alurList"></div>
-              </div>
-              <div class="card">
-                <h3>📋 Syarat Berkas</h3>
-                <ul class="tick" id="syaratList"></ul>
-              </div>
-            </div>
-            <div class="note">⚠️ Jadwal dapat berubah sewaktu-waktu. Pantau pengumuman resmi sekolah atau hubungi panitia SPMB.</div>
-          </section>
-
-          <section id="daftar" class="page">
-            <h2 class="sec">Formulir Pendaftaran</h2>
-            <p class="sec-sub" id="daftarIntro">Isi data dengan benar sesuai ijazah/akta, masukkan nilai rata-rata rapor semester 1–5, dan unggah berkas syarat. Setelah kirim, kamu langsung mendapat ID pendaftaran permanen.</p>
-            <form id="formDaftar" class="form-grid">
-              <div class="field full"><label>Nama Lengkap <em>*</em></label><input name="nama" required minlength="3" maxlength="80" placeholder="Nama sesuai ijazah"></div>
-              <div class="field"><label>NISN <em>*</em></label><input name="nisn" required inputmode="numeric" pattern="\d{10}" maxlength="10" placeholder="10 digit angka"></div>
-              <div class="field"><label>NIK <em>*</em></label><input name="nik" required inputmode="numeric" pattern="\d{16}" maxlength="16" placeholder="16 digit (lihat KK)"></div>
-              <div class="field"><label>Nilai Rata-rata Rapor (Semester 1–5) <em>*</em></label><input type="number" name="nilaiRata" step="0.01" min="0" max="100" required placeholder="Contoh: 86.50"></div>
-              <div class="field"><label>Tempat Lahir <em>*</em></label><input name="tempatLahir" required placeholder="Contoh: Semarang"></div>
-              <div class="field"><label>Tanggal Lahir <em>*</em></label><input type="date" name="tanggalLahir" required></div>
-              <div class="field"><label>Jenis Kelamin <em>*</em></label>
+<form id="formDaftar" class="form-grid">
+              <div class="field full"><label>2. Nama Lengkap <em>*</em></label><input name="nama" required minlength="3" maxlength="80" placeholder="Nama sesuai ijazah"></div>
+              <div class="field"><label>3. Tempat Lahir <em>*</em></label><input name="tempatLahir" required placeholder="Contoh: KAB. SEMARANG"></div>
+              <div class="field"><label>4. Tanggal Lahir <em>*</em></label><input type="date" name="tanggalLahir" required></div>
+              <div class="field"><label>5. Jenis Kelamin <em>*</em></label>
                 <div class="seg">
                   <input type="radio" id="jkL" name="jenisKelamin" value="L" required><label for="jkL">👦 Laki-laki</label>
                   <input type="radio" id="jkP" name="jenisKelamin" value="P"><label for="jkP">👧 Perempuan</label>
                 </div>
               </div>
-              <div class="field"><label>Asal Sekolah (SMP/MTs) <em>*</em></label><input name="asalSekolah" required placeholder="Contoh: SMP N 1 Ungaran"></div>
-              <div class="field"><label>Pilihan Jurusan 1 <em>*</em></label><select name="jurusan1" id="selJ1" required><option value="">— Pilih Jurusan —</option></select></div>
+              <div class="field"><label>6. Golongan Darah</label>
+                <select name="golonganDarah">
+                  <option value="Tidak Tahu">Tidak Tahu</option>
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="AB">AB</option>
+                  <option value="O">O</option>
+                </select>
+              </div>
+              <div class="field"><label>7.1 Asal Sekolah (SMP/MTs) <em>*</em></label><input name="asalSekolah" required placeholder="Contoh: SMP NEGERI 5 UNGARAN"></div>
+              <div class="field"><label>7.2 NISN <em>*</em></label><input name="nisn" required inputmode="numeric" pattern="\d{10}" maxlength="10" placeholder="10 digit angka"></div>
+              <div class="field"><label>8. Agama</label><input name="agama" placeholder="Contoh: ISLAM / KRISTEN"></div>
+              <div class="field"><label>9. Nomor Kartu Keluarga (NKK)</label><input name="nkk" inputmode="numeric" maxlength="16" placeholder="16 digit (lihat KK)"></div>
+              <div class="field"><label>10. Nomor Induk Keluarga (NIK) <em>*</em></label><input name="nik" required inputmode="numeric" pattern="\d{16}" maxlength="16" placeholder="16 digit (lihat KK)"></div>
+              <div class="field"><label>Nilai Rata-rata Rapor (Semester 1–5) <em>*</em></label><input type="number" name="nilaiRata" step="0.01" min="0" max="100" required placeholder="Contoh: 86.50"></div>
+              <div class="field full"><label>11. Alamat Calon Peserta <em>*</em></label><textarea name="alamat" required minlength="10" placeholder="Dusun/RT/RW, desa/kelurahan, kecamatan, kabupaten"></textarea></div>
+              <div class="field"><label>12. Nama Ayah</label><input name="namaAyah" placeholder="Nama lengkap ayah"></div>
+              <div class="field"><label>13. Pekerjaan Ayah</label><input name="pekerjaanAyah" placeholder="Contoh: KARYAWAN SWASTA"></div>
+              <div class="field"><label>14. Nama Ibu</label><input name="namaIbu" placeholder="Nama lengkap ibu"></div>
+              <div class="field"><label>15. Pekerjaan Ibu</label><input name="pekerjaanIbu" placeholder="Contoh: KARYAWAN SWASTA / IRT"></div>
+              <div class="field full"><label>16. Alamat Orang Tua</label><textarea name="alamatOrtu" placeholder="Kosongkan jika sama dengan alamat calon peserta"></textarea></div>
+              <div class="field"><label>18. Minat ke Program Keahlian (Pilihan 1) <em>*</em></label><select name="jurusan1" id="selJ1" required><option value="">— Pilih Jurusan —</option></select></div>
               <div class="field"><label>Pilihan Jurusan 2</label><select name="jurusan2" id="selJ2"><option value="">— Tidak ada —</option></select></div>
-              <div class="field full"><label>Alamat Lengkap <em>*</em></label><textarea name="alamat" required minlength="10" placeholder="RT/RW, desa/kelurahan, kecamatan, kabupaten"></textarea></div>
-              <div class="field"><label>No. HP/WA Siswa <em>*</em></label><input type="tel" name="hp" required placeholder="08xxxxxxxxxx"></div>
+              <div class="field"><label>19. No. Telepon/HP/ Siswa <em>*</em></label><input type="tel" name="hp" required placeholder="08xxxxxxxxxx"></div>
+              <div class="field"><label>20. No. Telepon/HP/ Orangtua <em>*</em></label><input type="tel" name="hpOrtu" required placeholder="08xxxxxxxxxx"></div>
+              <div class="field"><label>21. No. Telepon/HP/Lainnya</label><input type="tel" name="hpLain" placeholder="Opsional"></div>
               <div class="field"><label>Email</label><input type="email" name="email" placeholder="Opsional"></div>
-              <div class="field"><label>Nama Orang Tua/Wali <em>*</em></label><input name="namaOrtu" required></div>
-              <div class="field"><label>No. HP/WA Orang Tua <em>*</em></label><input type="tel" name="hpOrtu" required placeholder="08xxxxxxxxxx"></div>
+              <div class="field"><label>22. Rekomendasi dari</label><input name="rekomendasi" placeholder="Opsional"></div>
+              <div class="field"><label>23. Informasi dari Siswa/i SMK WP</label><input name="infoSiswaWp" placeholder="Nama siswa/i (opsional)"></div>
 
               <div class="field"><label>Upload Kartu Keluarga (KK) <em>*</em></label><input type="file" name="fileKK" accept=".pdf,.jpg,.jpeg,.png" required></div>
               <div class="field"><label>Upload Akta Kelahiran <em>*</em></label><input type="file" name="fileAkta" accept=".pdf,.jpg,.jpeg,.png" required></div>
@@ -138,81 +46,3 @@
               <div class="field full"><label class="check"><input type="checkbox" name="setuju" required><span>Saya menyatakan data dan berkas yang diunggah benar serta siap mengikuti proses verifikasi SPMB SMK Widya Praja Ungaran.</span></label></div>
               <div class="field full"><button class="btn primary" id="btnDaftar" type="submit">Kirim Pendaftaran 🚀</button></div>
             </form>
-
-            <div id="daftarResult" class="result" hidden>
-              <div class="big">🎉</div>
-              <h2 class="sec">Pendaftaran Berhasil!</h2>
-              <p class="sec-sub">ID Pendaftaran ini bersifat <b>permanen</b>. Simpan atau salin ID berikut untuk mengecek status.</p>
-              <div class="ticket">
-                <small>ID PENDAFTARAN PERMANEN</small>
-                <div class="nomor" id="resNomor"></div>
-                <button class="btn ghost small" id="btnCopyId" type="button" style="margin: 6px 0 10px;">📋 Salin ID</button><br>
-                <small id="resNama"></small><br>
-                <small id="resNisn"></small><br>
-                <small id="resJurusan"></small>
-              </div>
-              <div class="cta-row center">
-                <button class="btn primary" id="btnCetak" type="button">🖨️ Cetak Bukti</button>
-                <button class="btn ghost" id="btnLangsungCek" type="button">🔍 Cek Status</button>
-                <button class="btn ghost" id="btnLagi" type="button">＋ Daftar Lagi</button>
-              </div>
-              <div class="note">Langkah selanjutnya: simpan ID pendaftaran permanen kamu dan pantau status verifikasi berkas serta posisi klasemen jurusan.</div>
-            </div>
-          </section>
-
-          <section id="cek" class="page">
-            <h2 class="sec">Cek Status Pendaftaran</h2>
-            <p class="sec-sub">Masukkan <b>ID Pendaftaran</b> (contoh: <code>SPMB-2027-0001</code>) atau <b>NISN</b> (10 digit) yang terdaftar.</p>
-            <form id="formCek" class="cek-row">
-              <input id="cekNomor" required placeholder="Masukkan ID Pendaftaran atau NISN…" autocomplete="off">
-              <button class="btn primary" type="submit">Cek</button>
-            </form>
-            <div id="cekResult" class="card" hidden></div>
-          </section>
-
-          <section id="klasemen" class="page">
-            <h2 class="sec">Klasemen Per Jurusan</h2>
-            <p class="sec-sub">Diurutkan berdasarkan nilai rata-rata rapor semester 1–5. Hanya siswa dalam kuota (contoh: 1–36) yang tampil di klasemen; yang melebihi kuota tidak terdaftar di klasemen.</p>
-            <div class="toolbar" style="margin-top:0;">
-              <select id="selKlasemenJurusan"></select>
-              <button class="btn ghost small" id="btnRefreshKlasemen" type="button">🔄 Perbarui</button>
-            </div>
-            <div id="klasemenInfo" class="note" style="margin-bottom:14px;"></div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th style="width:70px;">No.</th>
-                    <th>NISN</th>
-                    <th>Nama</th>
-                    <th>Asal Sekolah</th>
-                    <th>Nilai Rata-rata (1–5)</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="tbodyKlasemen"></tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <nav class="dock">
-    <button class="dock-item di-home active" data-page="beranda" data-label="Beranda">🏠</button>
-    <button class="dock-item di-jurusan" data-page="jurusan" data-label="Jurusan">🎓</button>
-    <button class="dock-item di-alur" data-page="alur" data-label="Alur & Syarat">🗓️</button>
-    <button class="dock-item di-daftar" data-page="daftar" data-label="Daftar">📝</button>
-    <button class="dock-item di-cek" data-page="cek" data-label="Cek Status">🔍</button>
-    <button class="dock-item di-jurusan" data-page="klasemen" data-label="Klasemen">🏆</button>
-    <span class="dock-sep"></span>
-    <a class="dock-item di-admin" href="/admin.html" data-label="Admin">⚙️</a>
-    <a class="dock-item di-web" href="https://www.smkwidyapraja.sch.id/" target="_blank" rel="noopener" data-label="Website Sekolah">🧭</a>
-  </nav>
-
-  <div id="toasts"></div>
-  <script src="js/theme.js" defer></script>
-  <script src="js/app.js" defer></script>
-</body>
-</html>
