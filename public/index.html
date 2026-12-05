@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPMB SMK Widya Praja Ungaran 2026/2027</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#beranda"><img src="assets/logo.png" alt="Logo SMK Widya Praja"><span>SPMB SMK Widya Praja<small>Ungaran, TP 2026/2027</small></span></a>
+  <nav id="nav">
+    <a href="#beranda">Beranda</a><a href="#jurusan">Jurusan</a><a href="#klasemen">Klasemen</a><a href="#daftar">Daftar</a>
+    <a href="#status">Cek Status</a><a href="#kontak">Kontak</a><a href="admin.html">Panel Admin</a>
+  </nav>
+  <div id="mine" class="mine" hidden></div>
+</header>
+
+<main>
+<section id="beranda" class="page">
+  <div class="hero">
+    <h1>Daftar SMK Widya Praja Ungaran, pantau peringkatmu langsung.</h1>
+    <p>Isi formulir, unggah berkas, lalu lihat posisimu di klasemen jurusan. Nilai rata-rata rapor semester 1 sampai 5 menentukan peringkat, dan klasemen berubah setiap ada pendaftar baru.</p>
+    <p><a class="btn" href="#daftar">Daftar sekarang</a> <a class="btn ghost" href="#klasemen">Lihat klasemen</a></p>
+  </div>
+  <h2>Kuota terisi saat ini</h2>
+  <div id="kuota" class="kuota">Memuat...</div>
+</section>
+
+<section id="jurusan" class="page"><h2>Program keahlian</h2><div id="jurList" class="grid"></div></section>
+
+<section id="klasemen" class="page">
+  <h2>Klasemen sementara</h2>
+  <p class="muted">Hanya peserta yang masuk kuota yang tampil. Jika ada pendaftar dengan nilai lebih tinggi, peserta di bawahnya bergeser, dan yang melewati kuota keluar dari klasemen. Hasil akhir mengikuti pengumuman resmi sekolah.</p>
+  <div id="tabs" class="tabs"></div><div id="klasBox"></div>
+</section>
+
+<section id="daftar" class="page">
+  <h2>Formulir pendaftaran</h2>
+  <p class="muted">Isi data sesuai dokumen asli. Berkas maksimal 2 MB per file (JPG, PNG, atau PDF; pas foto JPG/PNG).</p>
+  <form id="frm" novalidate></form>
+  <div id="hasil" class="note" hidden></div>
+</section>
+
+<section id="status" class="page">
+  <h2>Cek status pendaftaran</h2>
+  <form id="frmStatus" class="row">
+    <label>Nomor pendaftaran atau NISN<input name="q" placeholder="SPMB0001 atau 10 digit NISN" required></label>
+    <label>Tanggal lahir<input name="tgl" type="date" required></label>
+    <button class="btn">Cek status</button>
+  </form>
+  <div id="statusBox"></div>
+</section>
+
+<section id="kontak" class="page">
+  <h2>Kontak sekolah</h2>
+  <p><b>SMK Widya Praja Ungaran</b><br>Jl. Jend. Gatot Subroto 63, Ungaran 50517<br>Telp/Fax: (024) 6923124<br>
+  Email: <a href="mailto:smk.wpung@yahoo.co.id">smk.wpung@yahoo.co.id</a><br>
+  Website: <a href="https://www.smkwidyapraja.sch.id/" target="_blank" rel="noopener">www.smkwidyapraja.sch.id</a><br>Facebook: smk widya praja ungaran</p>
+</section>
+
+</main>
+
+<footer>&copy; 2026 SMK Widya Praja Ungaran</footer>
+<div id="toast" role="status"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+# SPMB SMK Widya Praja Ungaran 2026/2027
+
+Website statis di Cloudflare Pages, API perantara lewat Pages Function, backend Google Apps Script (data di Google Sheets, berkas di Google Drive).
+
+```
+spmb-wipa/                      <- isi repo GitHub (root)
+├── apps-script/
+│   └── Code.gs                 Backend: ditempel di Google Apps Script, bukan di-deploy ke Cloudflare
+├── functions/
+│   └── api/
+│       └── [[path]].js         Cloudflare Pages Function: meneruskan /api/* ke Apps Script
+├── public/                     <- Build output directory Cloudflare Pages
+│   ├── assets/logo.png         Logo sekolah (dipakai di website dan PDF)
+│   ├── css/style.css
+│   ├── js/
+│   │   ├── app.js              Website publik: klasemen, formulir, cek status, ID permanen, hapus data
+│   │   └── admin.js            Panel admin: login, verifikasi, hapus, cetak PDF (jsPDF)
+│   ├── admin.html              Halaman Panel Admin
+│   └── index.html              Beranda, Jurusan, Klasemen, Daftar, Cek Status, Kontak
+└── README.md
+```
+
+Alur: browser -> `/api/rpc` (Pages Function) -> Apps Script -> Sheets + Drive.
+
+## Urutan pemasangan
+1. **Apps Script.** Buat Google Sheet, buka Extensions > Apps Script, tempel `apps-script/Code.gs`.
+   - Project Settings > Script Properties: isi `ADMIN_USER` dan `ADMIN_PASS`.
+   - Services (+) > Drive API > Add (agar folder terhapus permanen, bukan masuk Sampah).
+   - Deploy > New deployment > Web app: Execute as **Me**, access **Anyone**. Salin URL berakhiran `/exec`.
+2. **GitHub.** Upload seluruh isi folder ini ke `https://github.com/smkwipa/spmb-wipa` (branch utama).
+3. **Cloudflare Pages.** Framework preset **None**, Build command **kosong**, Build output directory **`public`**.
+   Folder `functions/` di root repo terbaca otomatis.
+4. **Variabel.** Cloudflare Pages > Settings > Variables and Secrets: tambah `APPS_SCRIPT_URL` = URL `/exec` dari langkah 1 (Production dan Preview), lalu deploy ulang.
+5. Buka `https://<domain>/` untuk website dan `https://<domain>/admin.html` untuk panel admin.
+
+Uji lokal: `npx wrangler pages dev public` dengan file `.dev.vars` berisi `APPS_SCRIPT_URL=...`.
+Setelah mengubah `Code.gs`, buat versi baru di Manage deployments > Edit > New version.
+
+## Folder Drive, ID pendaftar, dan hapus data
+- Setiap pendaftar otomatis dibuatkan subfolder di Drive bernama `SPMB0004 - NAMA PENDAFTAR`, berisi semua berkas yang ia unggah.
+- Setelah mendaftar, ID tampil permanen di header (disimpan di browser perangkat itu) dan hilang otomatis jika datanya dihapus. Di perangkat lain, gunakan Cek Status.
+- **Hapus oleh admin:** tombol Hapus di Panel Admin. **Hapus oleh pendaftar:** Cek Status (nomor/NISN + tanggal lahir), lalu Hapus pendaftaran saya.
+- Hapus menghilangkan baris di Google Sheets dan folder Drive beserta isinya. Nomor pendaftaran tidak dipakai ulang.
+- Cek Status dan hapus data bisa memakai nomor pendaftaran atau NISN (10 digit, opsional), selalu bersama tanggal lahir.
+
+## Aturan klasemen
+- Nilai = rata-rata dari 5 nilai rata-rata semester (1 sampai 5), dibulatkan 2 desimal.
+- Peringkat per jurusan pilihan: nilai tertinggi di atas; nilai sama, yang mendaftar lebih dulu di atas.
+- Peserta di atas nomor kuota tidak tampil di klasemen, dan bisa masuk lagi jika ada yang bergeser atau ditolak. Peserta berstatus **Ditolak** tidak dihitung.
+- Kuota diubah di konstanta `JUR` pada `Code.gs`.
+
+## Catatan keamanan
+- URL Apps Script hanya ada di variabel Cloudflare. Password admin hanya ada di Script Properties. Sesi admin berlaku 6 jam.
+- Tautan berkas di panel admin hanya bisa dibuka oleh akun Google pemilik folder Drive.
+- Klasemen publik menampilkan nama, asal sekolah, dan nilai. NIK, KK, dan nomor HP tidak ditampilkan.

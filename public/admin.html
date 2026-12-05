@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel Admin SPMB - SMK Widya Praja Ungaran</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><img src="assets/logo.png" alt="Logo SMK Widya Praja"><span>Panel Admin SPMB<small>SMK Widya Praja Ungaran, TP 2026/2027</small></span></a>
+  <nav><a href="index.html">Kembali ke website</a></nav>
+</header>
+
+<main>
+<section id="admin" class="page on">
+  <h2>Panel admin</h2>
+  <form id="frmLogin" class="row">
+    <label>Username<input name="user" autocomplete="username" required></label>
+    <label>Password<input name="pass" type="password" autocomplete="current-password" required></label>
+    <button class="btn">Masuk</button>
+  </form>
+  <div id="adm" hidden>
+    <div class="row"><input id="cari" placeholder="Cari nama / nomor / NIK / NISN"><select id="fJur"></select><button id="btnOut" class="btn ghost">Keluar</button></div>
+    <div class="scroll"><table id="tbl"><thead><tr><th>No</th><th>Nama</th><th>Jurusan</th><th>Nilai</th><th>Peringkat</th><th>Status</th><th>Berkas</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+</main>
+
+<footer>&copy; 2026 SMK Widya Praja Ungaran</footer>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
