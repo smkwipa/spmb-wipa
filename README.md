@@ -47,7 +47,9 @@ Setelah mengubah `Code.gs`, buat versi baru di Manage deployments > Edit > New v
 - Cek Status dan hapus data bisa memakai nomor pendaftaran atau NISN (10 digit, opsional), selalu bersama tanggal lahir.
 
 ## Aturan klasemen
-- Nilai = rata-rata dari 5 nilai rata-rata semester (1 sampai 5), dibulatkan 2 desimal.
+- Pendaftar mengisi nilai 9 mata pelajaran x semester I sampai V (format Surat Keterangan Nilai Rapor). Nilai peringkat = rata-rata seluruh 45 nilai, dibulatkan 2 desimal.
+- Berkas yang diunggah: pas foto, Surat Keterangan Nilai Rapor (satu file), Kartu Keluarga, akta kelahiran.
+- Jika tab `Pendaftar` sudah ada dari versi sebelumnya (data uji), hapus tab itu sebelum memakai versi ini; tab dibuat ulang otomatis.
 - Peringkat per jurusan pilihan: nilai tertinggi di atas; nilai sama, yang mendaftar lebih dulu di atas.
 - Peserta di atas nomor kuota tidak tampil di klasemen, dan bisa masuk lagi jika ada yang bergeser atau ditolak. Peserta berstatus **Ditolak** tidak dihitung.
 - Kuota diubah di konstanta `JUR` pada `Code.gs`.

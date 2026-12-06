@@ -14,8 +14,9 @@ const JUR_INFO = [
   { k: 'TO', s: 'Teknik Otomotif', n: 'Teknik Otomotif', q: 108, d: 'Belajar merawat, memeriksa, dan memperbaiki kendaraan, termasuk sepeda motor.' },
   { k: 'DKV', s: 'Desain Komunikasi Visual (DKV)', n: 'Desain Komunikasi Visual', q: 72, d: 'Belajar menyampaikan pesan lewat visual: desain grafis, ilustrasi, fotografi, dan konten digital.' },
 ];
-const FILES_FB = [['foto', 'Pas Foto 3x4', 1], ['rapor1', 'Rapor Semester 1'], ['rapor2', 'Rapor Semester 2'], ['rapor3', 'Rapor Semester 3'],
-  ['rapor4', 'Rapor Semester 4'], ['rapor5', 'Rapor Semester 5'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran']];
+const FILES_FB = [['foto', 'Pas Foto 3x4', 1], ['skn', 'Surat Keterangan Nilai Rapor'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran']];
+const MAPEL_FB = ['Pendidikan Agama dan Budi Pekerti', 'PPKn / Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Ilmu Pengetahuan Alam',
+  'Ilmu Pengetahuan Sosial', 'Bahasa Inggris', 'Pendidikan Jasmani, Olahraga, dan Kesehatan', 'Seni Budaya'];
 const emptyKlas = () => JUR_INFO.map(j => ({ k: j.k, n: j.n, q: j.q, total: null, batas: null, list: [] }));
 let META, KLAS = emptyKlas(), selJur = '', formBuilt = false;
 
@@ -31,7 +32,7 @@ async function api(action, data = {}) {
 function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 4500); }
 async function getMeta() { // jika server gagal, formulir tetap tampil memakai data statis
   if (META && !META.offline) return META;
-  try { return (META = await api('meta')); } catch (_) { return (META = { offline: 1, jurusan: JUR_INFO, files: FILES_FB }); }
+  try { return (META = await api('meta')); } catch (_) { return (META = { offline: 1, jurusan: JUR_INFO, files: FILES_FB, mapel: MAPEL_FB }); }
 }
 async function getKlas() { // true jika data dari server
   try { KLAS = await api('klasemen'); return true; } catch (_) { KLAS = emptyKlas(); return false; }
@@ -97,7 +98,6 @@ const SEC = [
   ['Data orang tua', [['ayah', 'Nama ayah'], ['pek_ayah', 'Pekerjaan ayah'], ['ibu', 'Nama ibu'], ['pek_ibu', 'Pekerjaan ibu'], ['alamat_ortu', 'Alamat orang tua', 'ta']]],
   ['Program keahlian dan kontak', [['jurusan', 'Minat program keahlian', 'sel'], ['hp_siswa', 'No. HP siswa', 'tel'], ['hp_ortu', 'No. HP orang tua', 'tel'],
     ['hp_lain', 'No. HP lainnya', 'tel', 1], ['rekomendasi', 'Rekomendasi dari', 'sel'], ['info_siswa', 'Nama siswa/i SMK WP pemberi informasi', 'text', 1]]],
-  ['Nilai rata-rata rapor (0 sampai 100)', [1, 2, 3, 4, 5].map(i => ['n' + i, 'Rata-rata semester ' + i, 'nil'])],
 ];
 function fieldHTML([n, l, t = 'text', opt], m) {
   const r = opt ? '' : ' required';
@@ -111,10 +111,29 @@ function fieldHTML([n, l, t = 'text', opt], m) {
   else c = `<input name="${n}" type="${t}"${r}>`;
   return `<label>${l}${opt ? ' (opsional)' : ''}${c}</label>`;
 }
+const fmt2 = v => v.toFixed(2).replace('.', ',');
+function nilaiHTML(m) { // tabel nilai seperti Surat Keterangan Nilai Rapor: mapel x semester I-V
+  const mp = m.mapel || MAPEL_FB, smt = ['I', 'II', 'III', 'IV', 'V'];
+  return `<fieldset><legend>Nilai rapor semester 1 sampai 5 (0 sampai 100)</legend>
+    <p class="muted">Isi sesuai Surat Keterangan Nilai Rapor dari sekolah asal. Rata-rata dihitung otomatis.</p>
+    <div class="scroll"><table class="nilai"><thead><tr><th>No</th><th>Mata pelajaran</th>${smt.map(x => `<th>SMT ${x}</th>`).join('')}<th>Rata-rata</th></tr></thead><tbody>${mp.map((x, r) =>
+      `<tr><td>${r + 1}</td><td>${esc(x)}</td>${smt.map((_, c) => `<td><input name="n_${r}_${c}" type="number" step="0.01" min="0" max="100" inputmode="decimal" aria-label="${esc(x)} semester ${c + 1}" required></td>`).join('')}<td id="ra_${r}">-</td></tr>`).join('')}
+      <tr><td></td><td><b>RATA-RATA</b></td><td colspan="5"></td><td><b id="ra_all">-</b></td></tr></tbody></table></div></fieldset>`;
+}
+function hitungNilai() {
+  const f = $('#frm'), mp = (META && META.mapel) || MAPEL_FB, all = [];
+  mp.forEach((_, r) => {
+    const v = [0, 1, 2, 3, 4].map(c => parseFloat(f.elements[`n_${r}_${c}`].value)), ok = v.every(x => !isNaN(x));
+    if (ok) all.push(...v);
+    $('#ra_' + r).textContent = ok ? fmt2(v.reduce((a, b) => a + b, 0) / 5) : '-';
+  });
+  $('#ra_all').textContent = all.length === mp.length * 5 ? fmt2(all.reduce((a, b) => a + b, 0) / all.length) : '-';
+}
+$('#frm').addEventListener('input', e => { if (/^n_/.test(e.target.name || '')) hitungNilai(); });
 async function renderForm() {
   if (formBuilt) return;
   const m = await getMeta();
-  $('#frm').innerHTML = SEC.map(([t, fs]) => `<fieldset><legend>${t}</legend><div class="fg">${fs.map(f => fieldHTML(f, m)).join('')}</div></fieldset>`).join('') +
+  $('#frm').innerHTML = SEC.map(([t, fs]) => `<fieldset><legend>${t}</legend><div class="fg">${fs.map(f => fieldHTML(f, m)).join('')}</div></fieldset>`).join('') + nilaiHTML(m) +
     `<fieldset><legend>Unggah berkas (maks. 2 MB per file)</legend><div class="fg">${m.files.map(([k, l, img]) =>
       `<label>${l}<input type="file" name="file_${k}" accept="${img ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf'}" required></label>`).join('')}</div></fieldset>` +
     `<button class="btn" id="btnKirim">Kirim pendaftaran</button> <span id="prog" class="muted"></span>`;
@@ -128,6 +147,7 @@ $('#frm').onsubmit = async e => {
   const big = files.find(x => x.file.size > MAX);
   if (big) return toast(big.l + ' melebihi 2 MB. Perkecil dulu ukurannya.');
   const form = {}; SEC.forEach(([, fs]) => fs.forEach(([n]) => form[n] = f.elements[n].value.trim()));
+  form.nilai = (m.mapel || MAPEL_FB).map((_, r) => [0, 1, 2, 3, 4].map(c => parseFloat(f.elements[`n_${r}_${c}`].value)));
   const btn = $('#btnKirim'), prog = $('#prog'), box = $('#hasil'); btn.disabled = true; box.hidden = true;
   try {
     prog.textContent = 'Menyimpan data...';
@@ -142,7 +162,7 @@ $('#frm').onsubmit = async e => {
     box.className = 'note' + (gagal.length ? ' err' : ''); box.hidden = false;
     box.innerHTML = `<b>Nomor pendaftaran Anda: ${esc(no)}</b><br>Simpan nomor ini. Gunakan bersama tanggal lahir di menu Cek Status.` +
       (gagal.length ? `<br><br>Berkas berikut belum terunggah, mohon hubungi sekolah:<br>${gagal.map(esc).join('<br>')}` : '');
-    f.reset(); box.scrollIntoView({ behavior: 'smooth' });
+    f.reset(); hitungNilai(); box.scrollIntoView({ behavior: 'smooth' });
   } catch (er) { toast(er.message); }
   prog.textContent = ''; btn.disabled = false;
 };

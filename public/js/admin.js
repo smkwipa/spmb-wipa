@@ -30,6 +30,12 @@ async function loadAdm() {
   if (!$('#fJur').options.length) $('#fJur').innerHTML = '<option value="">Semua jurusan</option>' + m.jurusan.map(j => `<option>${j.k}</option>`).join('');
   renderAdm();
 }
+function detRow(p) { // rincian nilai untuk dicocokkan dengan Surat Keterangan Nilai Rapor
+  let m = []; try { m = JSON.parse(p.nilai); } catch (_) {}
+  const mp = META.mapel || [], f = v => v.toFixed(2).replace('.', ',');
+  const body = m.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(mp[i] || '')}</td>${r.map(v => `<td>${f(v)}</td>`).join('')}<td><b>${f(r.reduce((a, b) => a + b, 0) / r.length)}</b></td></tr>`).join('');
+  return `<tr class="det" hidden><td colspan="8"><div class="scroll"><table><thead><tr><th>No</th><th>Mata pelajaran</th><th>SMT I</th><th>SMT II</th><th>SMT III</th><th>SMT IV</th><th>SMT V</th><th>Rata-rata</th></tr></thead><tbody>${body}<tr><td></td><td><b>RATA-RATA</b></td><td colspan="5"></td><td><b>${f(p.rata)}</b></td></tr></tbody></table></div></td></tr>`;
+}
 function renderAdm() {
   const q = $('#cari').value.toLowerCase(), fj = $('#fJur').value;
   const lab = META.files;
@@ -39,12 +45,13 @@ function renderAdm() {
     <td><span class="tag ${p.status === 'Terverifikasi' ? 'ok' : p.status === 'Ditolak' ? 'no' : ''}">${esc(p.status)}</span></td>
     <td>${lab.map(([k, l]) => p['f_' + k] ? `<a href="${esc(p['f_' + k])}" target="_blank" rel="noopener">${esc(l.replace('Rapor Semester ', 'R'))}</a>` : `<s>${esc(l.replace('Rapor Semester ', 'R'))}</s>`).join(' ')}</td>
     <td data-no="${esc(p.no)}"><button class="btn sm grn" data-a="ok">Verifikasi</button> <button class="btn sm ghost" data-a="no">Tolak</button>
-      <button class="btn sm" data-a="pdf">Cetak PDF</button> <button class="btn sm red" data-a="del">Hapus</button></td></tr>`).join('') || '<tr><td colspan="8">Belum ada data.</td></tr>';
+      <button class="btn sm ghost" data-a="nil">Nilai</button> <button class="btn sm" data-a="pdf">Cetak PDF</button> <button class="btn sm red" data-a="del">Hapus</button></td></tr>${detRow(p)}`).join('') || '<tr><td colspan="8">Belum ada data.</td></tr>';
 }
 $('#cari').oninput = $('#fJur').onchange = () => renderAdm();
 $('#tbl').onclick = async e => {
   const a = e.target.dataset.a, no = e.target.closest('td') && e.target.closest('td').dataset.no;
   if (!a || !no) return;
+  if (a === 'nil') { const r = e.target.closest('tr').nextElementSibling; r.hidden = !r.hidden; return; }
   const p = ADM.find(x => x.no === no);
   try {
     if (a === 'pdf') { e.target.disabled = true; let foto = null; try { foto = await api('foto', { no }); } catch (_) {} await cetakPDF(p, foto); e.target.disabled = false; return; }

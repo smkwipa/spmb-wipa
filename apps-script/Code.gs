@@ -15,14 +15,15 @@ const JUR = [
   { k: 'DKV', n: 'Desain Komunikasi Visual', q: 72 },
 ];
 // [kunci, label, hanya gambar?]
-const FILES = [['foto', 'Pas Foto 3x4', 1], ['rapor1', 'Rapor Semester 1'], ['rapor2', 'Rapor Semester 2'],
-  ['rapor3', 'Rapor Semester 3'], ['rapor4', 'Rapor Semester 4'], ['rapor5', 'Rapor Semester 5'],
-  ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran']];
+const MAPEL = ['Pendidikan Agama dan Budi Pekerti', 'PPKn / Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika', 'Ilmu Pengetahuan Alam',
+  'Ilmu Pengetahuan Sosial', 'Bahasa Inggris', 'Pendidikan Jasmani, Olahraga, dan Kesehatan', 'Seni Budaya']; // sesuai Surat Keterangan Nilai Rapor
+// [kunci, label, hanya gambar?]
+const FILES = [['foto', 'Pas Foto 3x4', 1], ['skn', 'Surat Keterangan Nilai Rapor'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran']];
 const FIELDS = ['nama', 'tempat_lahir', 'tgl_lahir', 'jk', 'gol_darah', 'smp', 'nisn', 'agama', 'nkk', 'nik', 'alamat',
   'ayah', 'pek_ayah', 'ibu', 'pek_ibu', 'alamat_ortu', 'jurusan', 'hp_siswa', 'hp_ortu', 'hp_lain', 'rekomendasi', 'info_siswa',
-  'n1', 'n2', 'n3', 'n4', 'n5'];
+  'nilai']; // nilai = matriks 9 mapel x 5 semester (JSON); 'rata' dihitung server
 const HEAD = ['no', 'waktu'].concat(FIELDS, ['rata', 'status', 'folder'], FILES.map(f => 'f_' + f[0]));
-const REQ = FIELDS.filter(f => !['nisn', 'hp_lain', 'info_siswa'].includes(f));
+const REQ = FIELDS.filter(f => !['nisn', 'hp_lain', 'info_siswa', 'nilai'].includes(f));
 
 function doPost(e) {
   let r;
@@ -53,6 +54,8 @@ function sh() {
     t.getRange(1, 1, t.getMaxRows(), HEAD.length).setNumberFormat('@'); // teks: NIK/HP tidak rusak
     t.appendRow(HEAD); t.setFrozenRows(1);
   }
+  if (t.getRange(1, 1, 1, HEAD.length).getValues()[0].join('|') !== HEAD.join('|'))
+    throw new Error('Struktur tab "Pendaftar" berbeda dari versi terbaru. Hapus tab itu (jika masih data uji), lalu coba lagi.');
   return t;
 }
 function rows() {
@@ -73,7 +76,7 @@ function ranking(all) {
 const jur = k => JUR.find(j => j.k === k);
 
 // ---------- publik ----------
-function meta() { return { jurusan: JUR, files: FILES }; }
+function meta() { return { jurusan: JUR, files: FILES, mapel: MAPEL }; }
 
 function klasemen() {
   const all = rows(), rk = ranking(all);
@@ -92,8 +95,10 @@ function daftar(d) {
   if (!/^\d{16}$/.test(p.nik) || !/^\d{16}$/.test(p.nkk)) throw new Error('NIK dan No. KK harus 16 digit angka.');
   if (p.nisn && !/^\d{10}$/.test(p.nisn)) throw new Error('NISN harus 10 digit angka.');
   if (!jur(p.jurusan)) throw new Error('Jurusan tidak valid.');
-  const n = [1, 2, 3, 4, 5].map(i => parseFloat(p['n' + i]));
-  if (n.some(v => isNaN(v) || v < 0 || v > 100)) throw new Error('Nilai rata-rata semester harus 0-100.');
+  const mat = Array.isArray(p.nilai) ? p.nilai.map(r => Array.isArray(r) ? r.map(parseFloat) : []) : [];
+  if (mat.length !== MAPEL.length || mat.some(r => r.length !== 5 || r.some(v => isNaN(v) || v < 0 || v > 100)))
+    throw new Error('Nilai rapor harus lengkap (' + MAPEL.length + ' mata pelajaran x 5 semester) dengan angka 0-100.');
+  p.nilai = JSON.stringify(mat);
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const all = rows();
@@ -104,7 +109,7 @@ function daftar(d) {
     pr.setProperty('SEQ', String(next)); // nomor tidak dipakai ulang walau data dihapus
     const no = 'SPMB' + ('0000' + next).slice(-4);
     const folder = DriveApp.getFolderById(FOLDER_ID).createFolder(no + ' - ' + p.nama.slice(0, 60));
-    const rata = Math.round(n.reduce((a, b) => a + b, 0) / 5 * 100) / 100;
+    const flat = [].concat(...mat), rata = Math.round(flat.reduce((a, b) => a + b, 0) / flat.length * 100) / 100; // rata-rata seluruh nilai
     const rec = { no, waktu: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss'), rata, status: 'Menunggu', folder: folder.getId() };
     FIELDS.forEach(f => rec[f] = String(p[f] || '').trim());
     sh().appendRow(HEAD.map(h => rec[h] === undefined ? '' : rec[h]));
