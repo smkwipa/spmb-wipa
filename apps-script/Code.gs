@@ -62,8 +62,11 @@ function sh() {
   return t;
 }
 function rows() {
-  return sh().getDataRange().getValues().slice(1).map((r, i) => {
-    const o = { _r: i + 2 }; HEAD.forEach((h, j) => o[h] = String(r[j])); o.rata = parseFloat(o.rata) || 0; return o;
+  const t = sh(), tz = t.getParent().getSpreadsheetTimeZone();
+  // Jaga-jaga: jika Sheets terlanjur mengubah teks menjadi tanggal, kembalikan ke format teks aslinya.
+  const fix = (h, v) => v instanceof Date ? Utilities.formatDate(v, tz, h === 'tgl_lahir' ? 'yyyy-MM-dd' : 'dd/MM/yyyy HH:mm:ss') : String(v);
+  return t.getDataRange().getValues().slice(1).map((r, i) => {
+    const o = { _r: i + 2 }; HEAD.forEach((h, j) => o[h] = fix(h, r[j])); o.rata = parseFloat(o.rata) || 0; return o;
   });
 }
 // Peringkat per jurusan: nilai tertinggi di atas, seri -> yang daftar lebih dulu. Di atas kuota = tidak diterima.
@@ -116,7 +119,11 @@ function daftar(d) {
     const folder = DriveApp.getFolderById(FOLDER_ID).createFolder(no + ' - ' + p.nama.slice(0, 60));
     const rec = { no, waktu: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss'), rata, status: 'Menunggu', folder: folder.getId() };
     FIELDS.forEach(f => rec[f] = String(p[f] || '').trim());
-    sh().appendRow(HEAD.map(h => rec[h] === undefined ? '' : rec[h]));
+    const t = sh(), row = t.getLastRow() + 1;
+    if (row > t.getMaxRows()) t.insertRowsAfter(t.getMaxRows(), 200);
+    const rg = t.getRange(row, 1, 1, HEAD.length);
+    rg.setNumberFormat('@'); // teks murni: tanggal lahir, NIK, dan nomor HP tidak diubah oleh Sheets
+    rg.setValues([HEAD.map(h => rec[h] === undefined ? '' : String(rec[h]))]);
     return { no };
   } finally { lock.releaseLock(); }
 }
