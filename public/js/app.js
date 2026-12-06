@@ -3,20 +3,41 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
 const MAX = 2 * 1024 * 1024;
 const API = '/api/rpc'; // diteruskan oleh functions/api/[[path]].js ke Google Apps Script
-let META, KLAS, formBuilt = false;
+
+// Urutan dan nama jurusan mengikuti website resmi sekolah. Halaman tetap tampil walau server belum tersambung.
+// Kuota yang dipakai untuk peringkat tetap dari Code.gs (konstanta JUR); ubah di kedua tempat jika kuota berubah.
+const JUR_INFO = [
+  { k: 'AKL', s: 'Akuntansi', n: 'Akuntansi dan Keuangan Lembaga', q: 72, d: 'Belajar mencatat, mengolah, dan melaporkan keuangan lembaga, dari administrasi transaksi sampai penyusunan laporan keuangan.' },
+  { k: 'MPLB', s: 'Manajemen Perkantoran', n: 'Manajemen Perkantoran dan Layanan Bisnis', q: 72, d: 'Belajar mengelola administrasi perkantoran, kearsipan, komunikasi bisnis, dan pelayanan pelanggan.' },
+  { k: 'DPB', s: 'Busana', n: 'Desain Produksi Busana', q: 108, d: 'Belajar merancang pola, menjahit, dan memproduksi busana, dari sketsa desain sampai produk jadi.' },
+  { k: 'KUL', s: 'Kuliner', n: 'Kuliner', q: 72, d: 'Belajar mengolah makanan dan minuman, termasuk pastry, kebersihan dapur, dan penyajian.' },
+  { k: 'TO', s: 'Teknik Otomotif', n: 'Teknik Otomotif', q: 108, d: 'Belajar merawat, memeriksa, dan memperbaiki kendaraan, termasuk sepeda motor.' },
+  { k: 'DKV', s: 'Desain Komunikasi Visual (DKV)', n: 'Desain Komunikasi Visual', q: 72, d: 'Belajar menyampaikan pesan lewat visual: desain grafis, ilustrasi, fotografi, dan konten digital.' },
+];
+const FILES_FB = [['foto', 'Pas Foto 3x4', 1], ['rapor1', 'Rapor Semester 1'], ['rapor2', 'Rapor Semester 2'], ['rapor3', 'Rapor Semester 3'],
+  ['rapor4', 'Rapor Semester 4'], ['rapor5', 'Rapor Semester 5'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran']];
+const emptyKlas = () => JUR_INFO.map(j => ({ k: j.k, n: j.n, q: j.q, total: null, batas: null, list: [] }));
+let META, KLAS = emptyKlas(), selJur = '', formBuilt = false;
 
 async function api(action, data = {}) {
-  // text/plain menghindari preflight CORS pada Apps Script
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...data }) });
-  const j = await r.json();
-  if (!j.ok) throw new Error(j.error);
+  let j;
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...data }) });
+    j = await r.json();
+  } catch (_) { throw new Error('Server belum dapat dihubungi. Coba lagi beberapa saat.'); }
+  if (!j.ok) { console.warn('API:', j.error); throw new Error(/APPS_SCRIPT_URL/.test(j.error) ? 'Layanan pendaftaran belum aktif. Silakan hubungi sekolah.' : j.error); }
   return j.data;
 }
 function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 4500); }
-const getMeta = async () => META || (META = await api('meta'));
-const tglID = s => s ? s.split('-').reverse().join('/') : '';
+async function getMeta() { // jika server gagal, formulir tetap tampil memakai data statis
+  if (META && !META.offline) return META;
+  try { return (META = await api('meta')); } catch (_) { return (META = { offline: 1, jurusan: JUR_INFO, files: FILES_FB }); }
+}
+async function getKlas() { // true jika data dari server
+  try { KLAS = await api('klasemen'); return true; } catch (_) { KLAS = emptyKlas(); return false; }
+}
 
-// ---------- router ----------
+// ---------- router (galat data ditampilkan di dalam halaman, tidak ada notifikasi saat berpindah menu) ----------
 const loaders = { beranda: loadKuota, jurusan: renderJur, klasemen: loadKlas, daftar: renderForm };
 function route() {
   let id = (location.hash || '#beranda').slice(1);
@@ -24,32 +45,43 @@ function route() {
   $$('.page').forEach(p => p.classList.toggle('on', p.id === id));
   $$('#nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + id));
   scrollTo(0, 0);
-  if (loaders[id]) loaders[id]().catch(e => toast(e.message));
+  if (loaders[id]) loaders[id]().catch(e => console.warn(e.message));
 }
 
 // ---------- beranda / jurusan / klasemen ----------
 async function loadKuota() {
-  KLAS = await api('klasemen');
-  $('#kuota').innerHTML = KLAS.map(j => `<div class="card"><b>${esc(j.n)}</b><div class="bar"><i style="width:${Math.min(100, j.total / j.q * 100)}%"></i></div>${j.total} pendaftar dari kuota ${j.q}</div>`).join('');
+  await getKlas();
+  $('#ringkas').textContent = `${KLAS.length} program keahlian dengan total kuota ${KLAS.reduce((a, j) => a + j.q, 0)} siswa.`;
+  $('#kuota').innerHTML = KLAS.map(j => `<div class="card"><b>${esc(j.n)}</b>` + (j.total === null ? `Kuota ${j.q} siswa`
+    : `<div class="bar"><i style="width:${Math.min(100, j.total / j.q * 100)}%"></i></div>${j.total} pendaftar dari kuota ${j.q}`) + '</div>').join('');
 }
 async function renderJur() {
-  const m = await getMeta();
-  $('#jurList').innerHTML = m.jurusan.map(j => `<div class="card"><b>${esc(j.n)} (${j.k})</b>Kuota ${j.q / 36} kelas, ${j.q} siswa</div>`).join('');
+  const draw = () => $('#jurList').innerHTML = JUR_INFO.map((j, i) => {
+    const q = (KLAS.find(x => x.k === j.k) || j).q;
+    return `<div class="card"><span class="tag">${i + 1}. ${j.k}</span><h3>${esc(j.s)}</h3><small class="muted">${esc(j.n)}</small><p>${esc(j.d)}</p>
+      <p><b>Kuota ${q / 36} kelas (${q} siswa)</b></p><button class="btn sm ghost" data-k="${j.k}">Lihat klasemen</button></div>`;
+  }).join('');
+  draw(); if (await getKlas()) draw();
 }
+$('#jurList').onclick = e => { if (e.target.dataset.k) { selJur = e.target.dataset.k; location.hash = '#klasemen'; } };
+
 async function loadKlas() {
-  KLAS = await api('klasemen');
-  const cur = $('#tabs .on') ? $('#tabs .on').dataset.k : KLAS[0].k;
-  $('#tabs').innerHTML = KLAS.map(j => `<button data-k="${j.k}" class="${j.k === cur ? 'on' : ''}">${j.k}</button>`).join('');
-  showKlas(cur);
+  const sel = $('#klasJur');
+  if (!sel.options.length) sel.innerHTML = JUR_INFO.map(j => `<option value="${j.k}">${esc(j.n)} (${j.k})</option>`).join('');
+  showKlas(selJur || sel.value); // tabel langsung tampil, lalu diisi data server
+  const ok = await getKlas();
+  $('#klasNote').innerHTML = ok ? '' : '<div class="note err">Data klasemen belum dapat dimuat dari server, jadi tabel masih kosong.</div>';
+  showKlas(selJur || sel.value);
 }
 function showKlas(k) {
-  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
-  const j = KLAS.find(x => x.k === k);
-  $('#klasBox').innerHTML = `<h3>${esc(j.n)}</h3><p class="muted">Kuota ${j.q}. Terdaftar ${j.total}.${j.batas !== null ? ' Nilai batas masuk saat ini ' + j.batas.toFixed(2) + '.' : ' Kuota belum penuh.'}</p>` +
-    (j.list.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>No. Daftar</th><th>Nama</th><th>Asal sekolah</th><th>Nilai</th></tr></thead><tbody>${j.list.map(p =>
-      `<tr><td class="rank">${p.rank}</td><td>${esc(p.no)}</td><td>${esc(p.nama)}</td><td>${esc(p.smp)}</td><td>${p.rata.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Belum ada pendaftar di jurusan ini.</p>');
+  $('#klasJur').value = k; selJur = k;
+  const j = KLAS.find(x => x.k === k) || KLAS[0];
+  $('#klasBox').innerHTML = `<h3>${esc(j.n)}</h3><p class="muted">Kuota ${j.q} siswa.${j.total === null ? '' : ' Terdaftar ' + j.total + '.'}${j.batas !== null ? ' Nilai batas masuk saat ini ' + j.batas.toFixed(2) + '.' : ''}</p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>No. Daftar</th><th>Nama</th><th>Asal sekolah</th><th>Nilai</th></tr></thead><tbody>${j.list.length ? j.list.map(p =>
+      `<tr><td class="rank">${p.rank}</td><td>${esc(p.no)}</td><td>${esc(p.nama)}</td><td>${esc(p.smp)}</td><td>${p.rata.toFixed(2)}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="muted">Belum ada pendaftar di jurusan ini.</td></tr>'}</tbody></table></div>`;
 }
-$('#tabs').onclick = e => { if (e.target.dataset.k) showKlas(e.target.dataset.k); };
+$('#klasJur').onchange = e => showKlas(e.target.value);
 
 // ---------- formulir pendaftaran ----------
 const OPT = {

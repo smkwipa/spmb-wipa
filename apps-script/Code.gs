@@ -45,7 +45,8 @@ function route(d) {
 
 // ---------- data ----------
 function sh() {
-  const s = SpreadsheetApp.getActive();
+  // Script yang dibuat dari Sheet (Extensions > Apps Script) otomatis terikat. Jika dibuat terpisah, isi Script Property SHEET_ID.
+  const s = SpreadsheetApp.getActive() || SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
   let t = s.getSheetByName(SHEET);
   if (!t) {
     t = s.insertSheet(SHEET);

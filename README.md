@@ -24,13 +24,16 @@ Alur: browser -> `/api/rpc` (Pages Function) -> Apps Script -> Sheets + Drive.
 
 ## Urutan pemasangan
 1. **Apps Script.** Buat Google Sheet, buka Extensions > Apps Script, tempel `apps-script/Code.gs`.
-   - Project Settings > Script Properties: isi `ADMIN_USER` dan `ADMIN_PASS`.
+   - Project Settings > Script Properties: isi `ADMIN_USER` dan `ADMIN_PASS`. Jika project dibuat langsung dari script.google.com (bukan dari menu Extensions di Sheet), isi juga `SHEET_ID` (ID Google Sheet, bagian di antara `/d/` dan `/edit` pada URL Sheet).
    - Services (+) > Drive API > Add (agar folder terhapus permanen, bukan masuk Sampah).
    - Deploy > New deployment > Web app: Execute as **Me**, access **Anyone**. Salin URL berakhiran `/exec`.
 2. **GitHub.** Upload seluruh isi folder ini ke `https://github.com/smkwipa/spmb-wipa` (branch utama).
 3. **Cloudflare Pages.** Framework preset **None**, Build command **kosong**, Build output directory **`public`**.
    Folder `functions/` di root repo terbaca otomatis.
-4. **Variabel.** Cloudflare Pages > Settings > Variables and Secrets: tambah `APPS_SCRIPT_URL` = URL `/exec` dari langkah 1 (Production dan Preview), lalu deploy ulang.
+4. **Variabel (wajib).** Cloudflare Pages > Settings > Variables and Secrets: tambah variabel bernama persis `APPS_SCRIPT_URL` berisi URL `/exec` dari langkah 1 (Production dan Preview).
+   Variabel baru hanya terbaca setelah deploy ulang: Deployments > deployment terbaru > Retry deployment (atau push commit baru).
+   Cek: buka `https://<domain>/api/rpc`. Harus muncul `APPS_SCRIPT_URL_terisi: true`. Cek juga URL `/exec` langsung di browser, harus tampil teks "API SPMB aktif".
+   Variabel `ADMIN_USER` dan `ADMIN_PASS` hanya diisi di Apps Script (Script Properties), tidak perlu di Cloudflare.
 5. Buka `https://<domain>/` untuk website dan `https://<domain>/admin.html` untuk panel admin.
 
 Uji lokal: `npx wrangler pages dev public` dengan file `.dev.vars` berisi `APPS_SCRIPT_URL=...`.

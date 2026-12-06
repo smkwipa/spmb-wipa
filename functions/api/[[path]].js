@@ -14,4 +14,7 @@ export async function onRequestPost({ request, env }) {
   }
 }
 
+// Buka https://<domain>/api/rpc di browser untuk memeriksa apakah variabel sudah terbaca (nilainya tidak ditampilkan).
+export const onRequestGet = ({ env }) => json({ ok: 1, fungsi_api: 'aktif', APPS_SCRIPT_URL_terisi: !!env.APPS_SCRIPT_URL });
+
 export const onRequest = () => json({ ok: 0, error: 'Gunakan metode POST.' }, 405);
