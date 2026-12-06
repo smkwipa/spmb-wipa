@@ -32,6 +32,9 @@ function doPost(e) {
 function doGet() { return ContentService.createTextOutput('API SPMB aktif'); }
 
 function route(d) {
+  // Jika Script Property API_SECRET diisi, hanya permintaan dari Cloudflare (yang membawa kunci sama) yang dilayani.
+  const sec = PropertiesService.getScriptProperties().getProperty('API_SECRET');
+  if (sec && d.secret !== sec) throw new Error('Akses ditolak.');
   const pub = { meta, klasemen, daftar, upload, status, login, ada, hapus_saya };
   const adm = { list, verif, hapus, foto };
   if (pub[d.action]) return pub[d.action](d);

@@ -30,14 +30,15 @@ Alur: browser -> `/api/rpc` (Pages Function) -> Apps Script -> Sheets + Drive.
 2. **GitHub.** Upload seluruh isi folder ini ke `https://github.com/smkwipa/spmb-wipa` (branch utama).
 3. **Cloudflare Pages.** Framework preset **None**, Build command **kosong**, Build output directory **`public`**.
    Folder `functions/` di root repo terbaca otomatis.
-4. **Variabel (wajib).** Cloudflare Pages > Settings > Variables and Secrets: tambah variabel bernama persis `APPS_SCRIPT_URL` berisi URL `/exec` dari langkah 1 (Production dan Preview).
+4. **Variabel (wajib).** Cloudflare Pages > Settings > Variables and Secrets: tambah variabel `APPS_SCRIPT_URL` (nama `GAS_URL` juga dibaca, salah satu cukup) berisi URL `/exec` dari langkah 1 (Production dan Preview).
    Variabel baru hanya terbaca setelah deploy ulang: Deployments > deployment terbaru > Retry deployment (atau push commit baru).
    Cek: buka `https://<domain>/api/rpc`. Harus muncul `APPS_SCRIPT_URL_terisi: true`. Cek juga URL `/exec` langsung di browser, harus tampil teks "API SPMB aktif".
-   Variabel `ADMIN_USER` dan `ADMIN_PASS` hanya diisi di Apps Script (Script Properties), tidak perlu di Cloudflare.
+   `API_SECRET` (opsional, disarankan): isi dengan nilai yang sama di Cloudflare dan di Script Properties Apps Script. Dengan ini Apps Script menolak panggilan langsung yang tidak lewat website.
+   `ADMIN_USER` dan `ADMIN_PASS` dibaca dari Script Properties Apps Script. Variabel dengan nama yang sama di Cloudflare tidak dipakai.
 5. Buka `https://<domain>/` untuk website dan `https://<domain>/admin.html` untuk panel admin.
 
 Uji lokal: `npx wrangler pages dev public` dengan file `.dev.vars` berisi `APPS_SCRIPT_URL=...`.
-Setelah mengubah `Code.gs`, buat versi baru di Manage deployments > Edit > New version.
+Setelah mengubah `Code.gs`: Deploy > Manage deployments > ikon pensil > Version: **New version** > Deploy. URL `/exec` tetap sama, jadi Cloudflare tidak perlu diubah. Memakai **New deployment** menghasilkan URL baru: ganti `GAS_URL`/`APPS_SCRIPT_URL` di Cloudflare lalu Retry deployment.
 
 ## Folder Drive, ID pendaftar, dan hapus data
 - Setiap pendaftar otomatis dibuatkan subfolder di Drive bernama `SPMB0004 - NAMA PENDAFTAR`, berisi semua berkas yang ia unggah.
