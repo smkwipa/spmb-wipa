@@ -30,15 +30,15 @@ async function loadAdm() {
   if (!$('#fJur').options.length) $('#fJur').innerHTML = '<option value="">Semua jurusan</option>' + m.jurusan.map(j => `<option>${j.k}</option>`).join('');
   renderAdm();
 }
-const SHORT = { foto: 'Foto', skn: 'SK Nilai', kk: 'KK', akta: 'Akta' };
+const SHORT = { foto: 'Foto', skn: 'SK Nilai', kk: 'KK', akta: 'Akta', bantuan: 'KIP/PKH', prestasi: 'Prestasi', tka: 'TKA' };
 function renderAdm() {
   const q = $('#cari').value.toLowerCase(), fj = $('#fJur').value;
   const lab = META.files;
   $('#tbl tbody').innerHTML = ADM.filter(p => (!fj || p.jurusan === fj) && (p.nama + p.no + p.nik + p.nisn).toLowerCase().includes(q)).map(p => `<tr>
-    <td>${esc(p.no)}</td><td>${esc(p.nama)}<br><small class="muted">NIK ${esc(p.nik)}</small></td><td>${esc(p.jurusan)}</td><td>${p.rata.toFixed(2)}</td>
+    <td>${esc(p.no)}</td><td>${esc(p.nama)}<br><small class="muted">NIK ${esc(p.nik)}</small></td><td>${esc(p.jurusan)}</td><td>${p.rata.toFixed(2)}${p.tka ? `<br><small class="muted">TKA ${esc(p.tka)}</small>` : ''}</td>
     <td>${p.rank ? p.rank + (p.masuk ? ' <span class="tag ok">kuota</span>' : ' <span class="tag no">luar kuota</span>') : '-'}</td>
     <td><span class="tag ${p.status === 'Terverifikasi' ? 'ok' : p.status === 'Ditolak' ? 'no' : ''}">${esc(p.status)}</span></td>
-    <td>${lab.map(([k, l]) => p['f_' + k] ? `<a href="${esc(p['f_' + k])}" target="_blank" rel="noopener">${esc(SHORT[k] || l)}</a>` : `<s>${esc(SHORT[k] || l)}</s>`).join(' ')}</td>
+    <td>${lab.map(([k, l, , opt]) => p['f_' + k] ? `<a href="${esc(p['f_' + k])}" target="_blank" rel="noopener">${esc(SHORT[k] || l)}</a>` : opt ? '' : `<s>${esc(SHORT[k] || l)}</s>`).join(' ')}</td>
     <td data-no="${esc(p.no)}"><button class="btn sm grn" data-a="ok">Verifikasi</button> <button class="btn sm ghost" data-a="no">Tolak</button>
       <button class="btn sm" data-a="pdf">Cetak PDF</button> <button class="btn sm red" data-a="del">Hapus</button></td></tr>`).join('') || '<tr><td colspan="8">Belum ada data.</td></tr>';
 }

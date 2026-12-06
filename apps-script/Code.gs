@@ -14,13 +14,14 @@ const JUR = [
   { k: 'TO', n: 'Teknik Otomotif', q: 108 },
   { k: 'DKV', n: 'Desain Komunikasi Visual', q: 72 },
 ];
-// [kunci, label, hanya gambar?]
-// [kunci, label, hanya gambar?]
-const FILES = [['foto', 'Pas Foto 3x4', 1], ['skn', 'Surat Keterangan Nilai Rapor'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran']];
+// [kunci, label, hanya gambar?, opsional?]
+// [kunci, label, hanya gambar?, opsional?]
+const FILES = [['foto', 'Pas Foto 3x4', 1], ['skn', 'Surat Keterangan Nilai Rapor'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran'],
+  ['bantuan', 'Kartu Penerima Bantuan (KIP/PKH/KKS)', 0, 1], ['prestasi', 'Sertifikat Prestasi', 0, 1], ['tka', 'Hasil TKA', 0, 1]];
 const FIELDS = ['nama', 'tempat_lahir', 'tgl_lahir', 'jk', 'gol_darah', 'smp', 'nisn', 'agama', 'nkk', 'nik', 'alamat',
-  'ayah', 'pek_ayah', 'ibu', 'pek_ibu', 'alamat_ortu', 'jurusan', 'hp_siswa', 'hp_ortu', 'hp_lain', 'rekomendasi', 'info_siswa'];
+  'ayah', 'pek_ayah', 'ibu', 'pek_ibu', 'alamat_ortu', 'jurusan', 'hp_siswa', 'hp_ortu', 'hp_lain', 'rekomendasi', 'info_siswa', 'tka'];
 const HEAD = ['no', 'waktu'].concat(FIELDS, ['rata', 'status', 'folder'], FILES.map(f => 'f_' + f[0]));
-const REQ = FIELDS.filter(f => !['nisn', 'hp_lain', 'info_siswa'].includes(f));
+const REQ = FIELDS.filter(f => !['nisn', 'hp_lain', 'info_siswa', 'tka'].includes(f));
 
 function doPost(e) {
   let r;
@@ -97,6 +98,9 @@ function daftar(d) {
   // rata-rata nilai rapor semester 1-5 = angka pada baris RATA-RATA di Surat Keterangan Nilai Rapor
   const rata = Math.round(parseFloat(String(p.rata).replace(',', '.')) * 100) / 100;
   if (isNaN(rata) || rata < 0 || rata > 100) throw new Error('Rata-rata nilai rapor harus berupa angka 0 sampai 100.');
+  const tkaTxt = String(p.tka || '').replace(',', '.').trim(); // nilai TKA opsional; hanya dicatat, belum memengaruhi peringkat
+  if (tkaTxt && (isNaN(parseFloat(tkaTxt)) || parseFloat(tkaTxt) < 0 || parseFloat(tkaTxt) > 100)) throw new Error('Nilai TKA harus berupa angka 0 sampai 100, atau dikosongkan.');
+  p.tka = tkaTxt ? String(Math.round(parseFloat(tkaTxt) * 100) / 100) : '';
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const all = rows();
@@ -136,9 +140,9 @@ function upload(d) {
 
 function status(d) {
   const p = find(d.no, d.tgl_lahir), r = ranking(rows())[p.no];
-  return { no: p.no, nama: p.nama, jurusan: jur(p.jurusan).n, rata: p.rata, status: p.status, waktu: p.waktu,
+  return { no: p.no, nama: p.nama, jurusan: jur(p.jurusan).n, rata: p.rata, tka: p.tka, status: p.status, waktu: p.waktu,
     rank: r ? r.rank : null, masuk: r ? r.masuk : false, kuota: jur(p.jurusan).q,
-    berkas: FILES.map(f => ({ label: f[1], ada: !!p['f_' + f[0]] })) };
+    berkas: FILES.map(f => ({ label: f[1], ada: !!p['f_' + f[0]], opsi: !!f[3] })) };
 }
 
 // ---------- admin ----------

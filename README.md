@@ -48,7 +48,8 @@ Setelah mengubah `Code.gs`, buat versi baru di Manage deployments > Edit > New v
 
 ## Aturan klasemen
 - Pendaftar mengisi satu angka: rata-rata nilai rapor semester 1 sampai 5, yaitu angka pada baris RATA-RATA di Surat Keterangan Nilai Rapor (0 sampai 100, 2 desimal). Angka ini menjadi nilai peringkat.
-- Berkas yang diunggah: pas foto, Surat Keterangan Nilai Rapor (satu file), Kartu Keluarga, akta kelahiran.
+- Berkas wajib: pas foto, Surat Keterangan Nilai Rapor (satu file), Kartu Keluarga, akta kelahiran. Berkas opsional: kartu penerima bantuan (KIP/PKH/KKS), sertifikat prestasi, hasil TKA.
+- Nilai TKA (opsional) hanya dicatat dan tampil di Panel Admin serta Cek Status. **Peringkat klasemen tetap memakai rata-rata nilai rapor.** Jika sekolah menetapkan bobot TKA, rumusnya perlu ditambahkan di `Code.gs` (fungsi `ranking`).
 - Jika struktur tab `Pendaftar` berubah antar versi: tab yang masih kosong diperbarui otomatis, tab yang sudah berisi data uji perlu dihapus (dibuat ulang otomatis).
 - Peringkat per jurusan pilihan: nilai tertinggi di atas; nilai sama, yang mendaftar lebih dulu di atas.
 - Peserta di atas nomor kuota tidak tampil di klasemen, dan bisa masuk lagi jika ada yang bergeser atau ditolak. Peserta berstatus **Ditolak** tidak dihitung.

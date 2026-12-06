@@ -14,7 +14,8 @@ const JUR_INFO = [
   { k: 'TO', s: 'Teknik Otomotif', n: 'Teknik Otomotif', q: 108, d: 'Belajar merawat, memeriksa, dan memperbaiki kendaraan, termasuk sepeda motor.' },
   { k: 'DKV', s: 'Desain Komunikasi Visual (DKV)', n: 'Desain Komunikasi Visual', q: 72, d: 'Belajar menyampaikan pesan lewat visual: desain grafis, ilustrasi, fotografi, dan konten digital.' },
 ];
-const FILES_FB = [['foto', 'Pas Foto 3x4', 1], ['skn', 'Surat Keterangan Nilai Rapor'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran']];
+const FILES_FB = [['foto', 'Pas Foto 3x4', 1], ['skn', 'Surat Keterangan Nilai Rapor'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran'],
+  ['bantuan', 'Kartu Penerima Bantuan (KIP/PKH/KKS)', 0, 1], ['prestasi', 'Sertifikat Prestasi', 0, 1], ['tka', 'Hasil TKA', 0, 1]];
 const emptyKlas = () => JUR_INFO.map(j => ({ k: j.k, n: j.n, q: j.q, total: null, batas: null, list: [] }));
 let META, KLAS = emptyKlas(), selJur = '', formBuilt = false;
 
@@ -110,15 +111,17 @@ function fieldHTML([n, l, t = 'text', opt], m) {
   return `<label>${l}${opt ? ' (opsional)' : ''}${c}</label>`;
 }
 const LABEL_RATA = 'Rata-rata nilai rapor semester 1 sampai 5'; // ubah di sini jika ingin istilah lain
-const rataHTML = () => `<fieldset><legend>Nilai rapor</legend><div class="fg"><label>${LABEL_RATA}
+const rataHTML = () => `<fieldset><legend>Nilai rapor dan TKA</legend><div class="fg"><label>${LABEL_RATA}
   <input name="rata" inputmode="decimal" pattern="\\d{1,3}([.,]\\d{1,2})?" placeholder="contoh: 91,62" title="Angka 0 sampai 100, contoh 91,62" required>
-  <small class="muted">Isi dengan angka pada baris RATA-RATA paling bawah di Surat Keterangan Nilai Rapor dari sekolah asal.</small></label></div></fieldset>`;
+  <small class="muted">Isi dengan angka pada baris RATA-RATA paling bawah di Surat Keterangan Nilai Rapor dari sekolah asal.</small></label>
+  <label>Nilai TKA (opsional)<input name="tka" inputmode="decimal" pattern="\\d{1,3}([.,]\\d{1,2})?" placeholder="kosongkan jika belum ada" title="Angka 0 sampai 100">
+  <small class="muted">Hasil Tes Kemampuan Akademik. Isi jika sudah punya, dan unggah hasilnya di bawah.</small></label></div></fieldset>`;
 async function renderForm() {
   if (formBuilt) return;
   const m = await getMeta();
   $('#frm').innerHTML = SEC.map(([t, fs]) => `<fieldset><legend>${t}</legend><div class="fg">${fs.map(f => fieldHTML(f, m)).join('')}</div></fieldset>`).join('') + rataHTML() +
-    `<fieldset><legend>Unggah berkas (maks. 2 MB per file)</legend><div class="fg">${m.files.map(([k, l, img]) =>
-      `<label>${l}<input type="file" name="file_${k}" accept="${img ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf'}" required></label>`).join('')}</div></fieldset>` +
+    `<fieldset><legend>Unggah berkas (maks. 2 MB per file)</legend><div class="fg">${m.files.map(([k, l, img, opt]) =>
+      `<label>${l}${opt ? ' (opsional)' : ''}<input type="file" name="file_${k}" accept="${img ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf'}"${opt ? '' : ' required'}></label>`).join('')}</div></fieldset>` +
     `<button class="btn" id="btnKirim">Kirim pendaftaran</button> <span id="prog" class="muted"></span>`;
   formBuilt = true;
 }
@@ -126,12 +129,14 @@ $('#frm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, m = await getMeta();
   if (!f.reportValidity()) return;
-  const files = m.files.map(([k, l]) => ({ k, l, file: f.elements['file_' + k].files[0] }));
+  const files = m.files.map(([k, l]) => ({ k, l, file: f.elements['file_' + k].files[0] })).filter(x => x.file); // berkas opsional boleh kosong
   const big = files.find(x => x.file.size > MAX);
   if (big) return toast(big.l + ' melebihi 2 MB. Perkecil dulu ukurannya.');
   const form = {}; SEC.forEach(([, fs]) => fs.forEach(([n]) => form[n] = f.elements[n].value.trim()));
   form.rata = f.elements.rata.value.trim().replace(',', '.');
   if (!(parseFloat(form.rata) >= 0 && parseFloat(form.rata) <= 100)) return toast('Rata-rata nilai rapor harus berupa angka 0 sampai 100.');
+  form.tka = f.elements.tka.value.trim().replace(',', '.');
+  if (form.tka && !(parseFloat(form.tka) >= 0 && parseFloat(form.tka) <= 100)) return toast('Nilai TKA harus berupa angka 0 sampai 100, atau kosongkan.');
   const btn = $('#btnKirim'), prog = $('#prog'), box = $('#hasil'); btn.disabled = true; box.hidden = true;
   try {
     prog.textContent = 'Menyimpan data...';
@@ -157,10 +162,10 @@ $('#frmStatus').onsubmit = async e => {
   const f = e.target, b = $('#statusBox'); b.innerHTML = '<p>Memeriksa...</p>';
   try {
     const s = await api('status', { no: f.q.value, tgl_lahir: f.tgl.value });
-    b.innerHTML = `<div class="note"><b>${esc(s.nama)}</b> (${esc(s.no)})<br>Jurusan: ${esc(s.jurusan)}<br>Nilai rata-rata: ${s.rata.toFixed(2)}<br>Terdaftar: ${esc(s.waktu)}<br>
+    b.innerHTML = `<div class="note"><b>${esc(s.nama)}</b> (${esc(s.no)})<br>Jurusan: ${esc(s.jurusan)}<br>Nilai rata-rata: ${s.rata.toFixed(2)}<br>${s.tka ? 'Nilai TKA: ' + esc(s.tka) + '<br>' : ''}Terdaftar: ${esc(s.waktu)}<br>
       Verifikasi: <span class="tag ${s.status === 'Terverifikasi' ? 'ok' : s.status === 'Ditolak' ? 'no' : ''}">${esc(s.status)}</span><br>
       ${s.rank ? `Peringkat sementara: ${s.rank} dari kuota ${s.kuota} (<b>${s.masuk ? 'masuk kuota' : 'di luar kuota'}</b>)<br>` : ''}
-      Berkas: ${s.berkas.map(x => `${esc(x.label)} ${x.ada ? '&#10003;' : '(belum ada)'}`).join(', ')}
+      Berkas: ${s.berkas.map(x => `${esc(x.label)} ${x.ada ? '&#10003;' : x.opsi ? '(opsional)' : '(belum ada)'}`).join(', ')}
       <p><button class="btn sm red" id="btnHapusSaya" data-no="${esc(s.no)}" data-tgl="${esc(f.tgl.value)}">Hapus pendaftaran saya</button></p></div>`;
   } catch (er) { b.innerHTML = `<div class="note err">${esc(er.message)}</div>`; }
 };
