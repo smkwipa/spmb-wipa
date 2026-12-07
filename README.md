@@ -14,7 +14,8 @@ spmb-wipa/                      <- isi repo GitHub (root)
 │   ├── css/style.css
 │   ├── js/
 │   │   ├── app.js              Website publik: klasemen, formulir, cek status, ID permanen, hapus data
-│   │   └── admin.js            Panel admin: login, verifikasi, hapus, cetak PDF (jsPDF)
+│   │   ├── admin.js            Panel admin: login, verifikasi, hapus, tombol cetak PDF
+│   │   └── pdf.js              Pembuat PDF formulir (jsPDF), dipakai website dan admin
 │   ├── admin.html              Halaman Panel Admin
 │   └── index.html              Beranda, Jurusan, Klasemen, Daftar, Cek Status, Kontak
 └── README.md
@@ -43,8 +44,8 @@ Setelah mengubah `Code.gs`: Deploy > Manage deployments > ikon pensil > Version:
 ## Folder Drive, ID pendaftar, dan hapus data
 - Setiap pendaftar otomatis dibuatkan subfolder di Drive bernama `SPMB0004 - NAMA PENDAFTAR`, berisi semua berkas yang ia unggah.
 - Setelah mendaftar, ID tampil permanen di header (disimpan di browser perangkat itu) dan hilang otomatis jika datanya dihapus. Di perangkat lain, gunakan Cek Status.
-- **Hapus oleh admin:** tombol Hapus di Panel Admin. **Hapus oleh pendaftar:** Cek Status (nomor/NISN + tanggal lahir), lalu Hapus pendaftaran saya.
-- Hapus menghilangkan baris di Google Sheets dan folder Drive beserta isinya. Nomor pendaftaran tidak dipakai ulang.
+- **Hapus oleh admin:** tombol Hapus di Panel Admin. **Hapus oleh pendaftar:** Cek Status (nomor/NISN + tanggal lahir), lalu **Cetak PDF** (formulir sendiri, dibuka di tab baru) atau Hapus pendaftaran saya.
+- Hapus menghilangkan baris di Google Sheets dan folder Drive beserta isinya. Nomor pendaftaran = nomor terbesar yang ada + 1, jadi jika semua data dihapus, penomoran mulai lagi dari SPMB0001.
 - Cek Status dan hapus data bisa memakai nomor pendaftaran atau NISN (10 digit, opsional), selalu bersama tanggal lahir.
 
 ## Aturan klasemen

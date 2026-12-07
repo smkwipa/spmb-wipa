@@ -140,8 +140,8 @@ $('#frm').onsubmit = async e => {
   const btn = $('#btnKirim'), prog = $('#prog'), box = $('#hasil'); btn.disabled = true; box.hidden = true;
   try {
     prog.textContent = 'Menyimpan data...';
-    const { no } = await api('daftar', { form });
-    setMine(no); // ID tampil permanen di header sampai data dihapus
+    const { no, waktu } = await api('daftar', { form });
+    setMine(no, waktu); // ID tampil permanen di header sampai data dihapus
     const gagal = [];
     for (const [i, x] of files.entries()) {
       prog.textContent = `Mengunggah ${x.l} (${i + 1}/${files.length})...`;
@@ -166,11 +166,19 @@ $('#frmStatus').onsubmit = async e => {
       Verifikasi: <span class="tag ${s.status === 'Terverifikasi' ? 'ok' : s.status === 'Ditolak' ? 'no' : ''}">${esc(s.status)}</span><br>
       ${s.rank ? `Peringkat sementara: ${s.rank} dari kuota ${s.kuota} (<b>${s.masuk ? 'masuk kuota' : 'di luar kuota'}</b>)<br>` : ''}
       Berkas: ${s.berkas.map(x => `${esc(x.label)} ${x.ada ? '&#10003;' : x.opsi ? '(opsional)' : '(belum ada)'}`).join(', ')}
-      <p><button class="btn sm red" id="btnHapusSaya" data-no="${esc(s.no)}" data-tgl="${esc(f.tgl.value)}">Hapus pendaftaran saya</button></p></div>`;
+      <p><button class="btn sm" id="btnCetakSaya" data-no="${esc(s.no)}" data-tgl="${esc(f.tgl.value)}">Cetak PDF</button> <button class="btn sm red" id="btnHapusSaya" data-no="${esc(s.no)}" data-tgl="${esc(f.tgl.value)}">Hapus pendaftaran saya</button></p></div>`;
   } catch (er) { b.innerHTML = `<div class="note err">${esc(er.message)}</div>`; }
 };
 
 $('#statusBox').onclick = async e => {
+  if (e.target.id === 'btnCetakSaya') { // cetak formulir sendiri, dibuka di tab baru
+    const { no, tgl } = e.target.dataset, w = window.open('', '_blank');
+    if (w) w.document.write('<title>Menyiapkan PDF</title><p style="font-family:sans-serif">Menyiapkan PDF...</p>');
+    e.target.disabled = true;
+    try { await getMeta(); const r = await api('data_saya', { no, tgl_lahir: tgl }); await cetakPDF(r.rec, r.foto, w); }
+    catch (er) { if (w) w.close(); toast(er.message); }
+    e.target.disabled = false; return;
+  }
   if (e.target.id !== 'btnHapusSaya') return;
   const { no, tgl } = e.target.dataset;
   if (!confirm(`Hapus pendaftaran ${no}? Data di sistem dan semua berkas yang diunggah akan dihapus dan tidak bisa dikembalikan.`)) return;
@@ -183,8 +191,9 @@ $('#statusBox').onclick = async e => {
 };
 
 // ---------- ID pendaftar permanen (disimpan di browser perangkat ini) ----------
-const myId = () => { try { return localStorage.getItem('spmb_id') || ''; } catch (_) { return ''; } };
-function setMine(v) { try { v ? localStorage.setItem('spmb_id', v) : localStorage.removeItem('spmb_id'); } catch (_) {} showMine(); }
+const mine = () => { try { const v = localStorage.getItem('spmb_id') || ''; return v[0] === '{' ? JSON.parse(v) : { no: v }; } catch (_) { return { no: '' }; } };
+const myId = () => mine().no || '';
+function setMine(no, waktu) { try { no ? localStorage.setItem('spmb_id', JSON.stringify({ no, waktu })) : localStorage.removeItem('spmb_id'); } catch (_) {} showMine(); }
 function showMine() {
   const id = myId(), m = $('#mine');
   m.hidden = !id;
@@ -196,7 +205,7 @@ $('#mine').onclick = e => {
 };
 async function checkMine() { // ID hilang otomatis jika datanya sudah dihapus (oleh admin atau pendaftar)
   if (!myId()) return;
-  try { if (!(await api('ada', { no: myId() })).ada) setMine(''); } catch (_) {}
+  try { if (!(await api('ada', { no: myId(), waktu: mine().waktu })).ada) setMine(''); } catch (_) {}
 }
 
 addEventListener('hashchange', route);

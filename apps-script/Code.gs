@@ -35,7 +35,7 @@ function route(d) {
   // Jika Script Property API_SECRET diisi, hanya permintaan dari Cloudflare (yang membawa kunci sama) yang dilayani.
   const sec = PropertiesService.getScriptProperties().getProperty('API_SECRET');
   if (sec && d.secret !== sec) throw new Error('Akses ditolak.');
-  const pub = { meta, klasemen, daftar, upload, status, login, ada, hapus_saya };
+  const pub = { meta, klasemen, daftar, upload, status, login, ada, hapus_saya, data_saya };
   const adm = { list, verif, hapus, foto };
   if (pub[d.action]) return pub[d.action](d);
   if (adm[d.action]) {
@@ -112,9 +112,8 @@ function daftar(d) {
     const all = rows();
     if (all.some(r => r.nik === p.nik)) throw new Error('NIK ini sudah terdaftar. Gunakan menu Cek Status.');
     if (p.nisn && all.some(r => r.nisn === p.nisn)) throw new Error('NISN ini sudah terdaftar. Gunakan menu Cek Status.');
-    const pr = PropertiesService.getScriptProperties();
-    const next = Math.max(parseInt(pr.getProperty('SEQ')) || 0, all.reduce((m, r) => Math.max(m, parseInt(r.no.slice(4)) || 0), 0)) + 1;
-    pr.setProperty('SEQ', String(next)); // nomor tidak dipakai ulang walau data dihapus
+    // nomor terbesar yang ada + 1: jika semua data dihapus, penomoran mulai lagi dari SPMB0001
+    const next = all.reduce((m, r) => Math.max(m, parseInt(r.no.slice(4)) || 0), 0) + 1;
     const no = 'SPMB' + ('0000' + next).slice(-4);
     const folder = DriveApp.getFolderById(FOLDER_ID).createFolder(no + ' - ' + p.nama.slice(0, 60));
     const rec = { no, waktu: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss'), rata, status: 'Menunggu', folder: folder.getId() };
@@ -124,7 +123,7 @@ function daftar(d) {
     const rg = t.getRange(row, 1, 1, HEAD.length);
     rg.setNumberFormat('@'); // teks murni: tanggal lahir, NIK, dan nomor HP tidak diubah oleh Sheets
     rg.setValues([HEAD.map(h => rec[h] === undefined ? '' : String(rec[h]))]);
-    return { no };
+    return { no, waktu: rec.waktu };
   } finally { lock.releaseLock(); }
 }
 
@@ -191,7 +190,14 @@ function wipe(no) {
 }
 function hapus(d) { return wipe(find(d.no).no); }                         // oleh admin
 function hapus_saya(d) { return wipe(find(d.no, d.tgl_lahir).no); }       // oleh pendaftar (nomor/NISN + tanggal lahir)
-function ada(d) { return { ada: rows().some(r => r.no === String(d.no).trim().toUpperCase()) }; } // untuk ID permanen di browser
+// Untuk ID permanen di browser: cocok jika nomor DAN waktu daftar sama, jadi nomor yang dipakai ulang tidak salah mengenali orang lain
+function ada(d) { const no = String(d.no).trim().toUpperCase(); return { ada: rows().some(r => r.no === no && (!d.waktu || r.waktu === d.waktu)) }; }
+function data_saya(d) { // data lengkap untuk cetak PDF oleh pendaftar sendiri (nomor/NISN + tanggal lahir)
+  const p = find(d.no, d.tgl_lahir), rec = { no: p.no, waktu: p.waktu };
+  FIELDS.forEach(f => rec[f] = p[f]);
+  let fotoUrl = null; try { fotoUrl = foto({ no: p.no }); } catch (e) {}
+  return { rec, foto: fotoUrl };
+}
 function foto(d) { // pas foto sebagai data URL untuk dicetak di PDF
   const id = find(d.no)['f_foto'];
   if (!id) return null;
