@@ -1,4 +1,4 @@
-# SPMB SMK Widya Praja Ungaran 2026/2027
+# SPMB SMK Widya Praja Ungaran 2027/2028
 
 Website statis di Cloudflare Pages, API perantara lewat Pages Function, backend Google Apps Script (data di Google Sheets, berkas di Google Drive).
 

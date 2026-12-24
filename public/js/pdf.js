@@ -31,7 +31,7 @@ async function cetakPDF(p, foto, win) { // win = tab kosong yang sudah dibuka sa
   // judul
   d.setLineWidth(0.5); d.roundedRect(35, 48, 136, 15, 2.5, 2.5);
   d.setFontSize(10.5); d.text('FORMULIR PENDAFTARAN SISTEM PENERIMAAN MURID BARU', 103, 55, { align: 'center' });
-  d.setFontSize(8); d.text('TAHUN PELAJARAN 2026/2027', 103, 59.5, { align: 'center' });
+  d.setFontSize(8); d.text('TAHUN PELAJARAN 2027/2028', 103, 59.5, { align: 'center' });
 
   // isi
   const B = 'band', S = { sub: 1 };
