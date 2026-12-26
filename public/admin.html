@@ -24,6 +24,7 @@
     <button class="btn">Masuk</button>
   </form>
   <div id="adm" hidden>
+    <div class="row"><label>Unduh data peserta<select id="optUnduh"></select></label><button id="btnUnduh" class="btn">Unduh Excel</button></div>
     <div class="row"><input id="cari" placeholder="Cari nama / nomor / NIK / NISN"><select id="fJur"></select><button id="btnOut" class="btn ghost">Keluar</button></div>
     <div class="scroll"><table id="tbl"><thead><tr><th>No</th><th>Nama</th><th>Jurusan</th><th>Nilai</th><th>Peringkat</th><th>Status</th><th>Berkas</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
   </div>
@@ -34,6 +35,7 @@
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="js/pdf.js"></script>
 <script src="js/admin.js"></script>
 </body>

@@ -15,7 +15,8 @@ const JUR_INFO = [
   { k: 'DKV', s: 'Desain Komunikasi Visual (DKV)', n: 'Desain Komunikasi Visual', q: 72, d: 'Belajar menyampaikan pesan lewat visual: desain grafis, ilustrasi, fotografi, dan konten digital.' },
 ];
 const FILES_FB = [['foto', 'Pas Foto 3x4', 1], ['skn', 'Surat Keterangan Nilai Rapor'], ['kk', 'Kartu Keluarga'], ['akta', 'Akta Kelahiran'],
-  ['bantuan', 'Kartu Penerima Bantuan (KIP/PKH/KKS)', 0, 1], ['prestasi', 'Sertifikat Prestasi', 0, 1], ['tka', 'Hasil TKA', 0, 1]];
+  ['bantuan', 'Kartu Penerima Bantuan (KIP/PKH/KKS)', 0, 1], ['prestasi', 'Sertifikat Prestasi', 0, 1], ['tka', 'Hasil TKA', 0, 1],
+  ['ttd', 'Tanda Tangan Digital', 0, 0, 1]];
 const emptyKlas = () => JUR_INFO.map(j => ({ k: j.k, n: j.n, q: j.q, total: null, batas: null, list: [] }));
 let META, KLAS = emptyKlas(), selJur = '', formBuilt = false;
 
@@ -116,22 +117,62 @@ const rataHTML = () => `<fieldset><legend>Nilai rapor dan TKA</legend><div class
   <small class="muted">Isi dengan angka pada baris RATA-RATA paling bawah di Surat Keterangan Nilai Rapor dari sekolah asal.</small></label>
   <label>Nilai TKA (opsional)<input name="tka" inputmode="decimal" pattern="\\d{1,3}([.,]\\d{1,2})?" placeholder="kosongkan jika belum ada" title="Angka 0 sampai 100">
   <small class="muted">Hasil Tes Kemampuan Akademik. Isi jika sudah punya, dan unggah hasilnya di bawah.</small></label></div></fieldset>`;
+// ---------- tanda tangan digital (digambar di kotak, dikirim sebagai PNG saat mendaftar) ----------
+const sigHTML = () => `<fieldset><legend>Tanda tangan digital</legend>
+  <p class="muted">Tanda tangani di kotak ini dengan jari atau mouse. Tanda tangan dicetak pada formulir pendaftaran.</p>
+  <canvas id="sig" width="900" height="300" aria-label="Kotak tanda tangan"></canvas>
+  <p><button type="button" class="btn sm ghost" id="sigClear">Hapus tanda tangan</button></p></fieldset>`;
+let sigLen = 0;
+const sigAda = () => sigLen > 80; // harus ada goresan, bukan sekadar ketukan
+function sigClear() { const c = $('#sig'); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); sigLen = 0; }
+function sigSetup() {
+  const c = $('#sig'), g = c.getContext('2d');
+  g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#000';
+  let on = false, last;
+  const pos = e => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; };
+  c.onpointerdown = e => { on = true; last = pos(e); c.setPointerCapture(e.pointerId); e.preventDefault(); };
+  c.onpointermove = e => { if (!on) return; const p = pos(e); g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y); g.stroke(); sigLen += Math.hypot(p.x - last.x, p.y - last.y); last = p; };
+  c.onpointerup = c.onpointercancel = () => { on = false; };
+  $('#sigClear').onclick = sigClear;
+}
+const sigB64 = () => $('#sig').toDataURL('image/png').split(',')[1];
+
+// ---------- berkas: hanya PDF atau JPG; foto besar (mis. dari kamera HP) diperkecil otomatis agar muat 2 MB ----------
+const TIPE_FOTO = ['image/jpeg'], TIPE_UMUM = ['image/jpeg', 'application/pdf'];
+function kompres(file) { // maks. 1800 px, kualitas diturunkan bertahap sampai di bawah batas
+  return new Promise((ok, gagal) => {
+    const url = URL.createObjectURL(file), img = new Image(), err = () => gagal(new Error('Foto tidak dapat diproses. Coba foto ulang.'));
+    img.onerror = () => { URL.revokeObjectURL(url); err(); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const s = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const coba = q => c.toBlob(b => !b ? err() : (b.size <= MAX * 0.95 || q <= 0.4) ? ok(b) : coba(q - 0.15), 'image/jpeg', q);
+      coba(0.85);
+    };
+    img.src = url;
+  });
+}
 async function renderForm() {
   if (formBuilt) return;
   const m = await getMeta();
   $('#frm').innerHTML = SEC.map(([t, fs]) => `<fieldset><legend>${t}</legend><div class="fg">${fs.map(f => fieldHTML(f, m)).join('')}</div></fieldset>`).join('') + rataHTML() +
-    `<fieldset><legend>Unggah berkas (maks. 2 MB per file)</legend><div class="fg">${m.files.map(([k, l, img, opt]) =>
-      `<label>${l}${opt ? ' (opsional)' : ''}<input type="file" name="file_${k}" accept="${img ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf'}"${opt ? '' : ' required'}></label>`).join('')}</div></fieldset>` +
+    `<fieldset><legend>Unggah berkas (PDF atau JPG, maks. 2 MB per file)</legend>
+    <p class="muted">Tidak punya file? Foto dokumennya dengan kamera HP (JPG). Foto yang besar diperkecil otomatis. Pas foto harus JPG.</p><div class="fg">${m.files.filter(f => !f[4]).map(([k, l, img, opt]) =>
+      `<label>${l}${opt ? ' (opsional)' : ''}<input type="file" name="file_${k}" accept="${img ? 'image/jpeg,.jpg,.jpeg' : 'image/jpeg,application/pdf,.jpg,.jpeg,.pdf'}"${opt ? '' : ' required'}></label>`).join('')}</div></fieldset>` +
+    sigHTML() +
     `<button class="btn" id="btnKirim">Kirim pendaftaran</button> <span id="prog" class="muted"></span>`;
-  formBuilt = true;
+  formBuilt = true; sigSetup();
 }
 $('#frm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, m = await getMeta();
   if (!f.reportValidity()) return;
-  const files = m.files.map(([k, l]) => ({ k, l, file: f.elements['file_' + k].files[0] })).filter(x => x.file); // berkas opsional boleh kosong
-  const big = files.find(x => x.file.size > MAX);
-  if (big) return toast(big.l + ' melebihi 2 MB. Perkecil dulu ukurannya.');
+  const files = m.files.filter(f => !f[4]).map(([k, l]) => ({ k, l, file: f.elements['file_' + k].files[0] })).filter(x => x.file); // berkas opsional boleh kosong
+  const salah = files.find(x => !(x.k === 'foto' ? TIPE_FOTO : TIPE_UMUM).includes(x.file.type));
+  if (salah) return toast(salah.l + ': format harus ' + (salah.k === 'foto' ? 'JPG' : 'PDF atau JPG') + '.');
+  if (!sigAda()) return toast('Tanda tangan digital belum diisi. Tanda tangani di kotak yang tersedia.');
   const form = {}; SEC.forEach(([, fs]) => fs.forEach(([n]) => form[n] = f.elements[n].value.trim()));
   form.rata = f.elements.rata.value.trim().replace(',', '.');
   if (!(parseFloat(form.rata) >= 0 && parseFloat(form.rata) <= 100)) return toast('Rata-rata nilai rapor harus berupa angka 0 sampai 100.');
@@ -139,8 +180,11 @@ $('#frm').onsubmit = async e => {
   if (form.tka && !(parseFloat(form.tka) >= 0 && parseFloat(form.tka) <= 100)) return toast('Nilai TKA harus berupa angka 0 sampai 100, atau kosongkan.');
   const btn = $('#btnKirim'), prog = $('#prog'), box = $('#hasil'); btn.disabled = true; box.hidden = true;
   try {
+    for (const x of files) if (x.file.type === 'image/jpeg' && x.file.size > MAX * 0.7) { prog.textContent = 'Memperkecil foto ' + x.l + '...'; x.file = await kompres(x.file); }
+    const big = files.find(x => x.file.size > MAX);
+    if (big) throw new Error(big.l + ' melebihi 2 MB. ' + (big.file.type === 'application/pdf' ? 'Perkecil PDF-nya, atau foto dokumennya sebagai JPG.' : 'Coba foto ulang dengan jarak lebih dekat.'));
     prog.textContent = 'Menyimpan data...';
-    const { no, waktu } = await api('daftar', { form });
+    const { no, waktu } = await api('daftar', { form, ttd: sigB64() });
     setMine(no, waktu); // ID tampil permanen di header sampai data dihapus
     const gagal = [];
     for (const [i, x] of files.entries()) {
@@ -151,7 +195,7 @@ $('#frm').onsubmit = async e => {
     box.className = 'note' + (gagal.length ? ' err' : ''); box.hidden = false;
     box.innerHTML = `<b>Nomor pendaftaran Anda: ${esc(no)}</b><br>Simpan nomor ini. Gunakan bersama tanggal lahir di menu Cek Status.` +
       (gagal.length ? `<br><br>Berkas berikut belum terunggah, mohon hubungi sekolah:<br>${gagal.map(esc).join('<br>')}` : '');
-    f.reset(); box.scrollIntoView({ behavior: 'smooth' });
+    f.reset(); sigClear(); box.scrollIntoView({ behavior: 'smooth' });
   } catch (er) { toast(er.message); }
   prog.textContent = ''; btn.disabled = false;
 };
@@ -175,7 +219,7 @@ $('#statusBox').onclick = async e => {
     const { no, tgl } = e.target.dataset, w = window.open('', '_blank');
     if (w) w.document.write('<title>Menyiapkan PDF</title><p style="font-family:sans-serif">Menyiapkan PDF...</p>');
     e.target.disabled = true;
-    try { await getMeta(); const r = await api('data_saya', { no, tgl_lahir: tgl }); await cetakPDF(r.rec, r.foto, w); }
+    try { await getMeta(); const r = await api('data_saya', { no, tgl_lahir: tgl }); await cetakPDF(r.rec, r.foto, w, r.ttd); }
     catch (er) { if (w) w.close(); toast(er.message); }
     e.target.disabled = false; return;
   }

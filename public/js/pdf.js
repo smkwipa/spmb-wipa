@@ -6,7 +6,7 @@ function tglIndo(y, m, d) { return (TAMPILKAN_HARI ? HARI_ID[new Date(y, m - 1, 
 function lahirIndo(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? tglIndo(+m[1], +m[2], +m[3]) : s; }       // yyyy-mm-dd
 function daftarIndo(s) { const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s || ''); return m ? tglIndo(+m[3], +m[2], +m[1]) : s; }  // dd/MM/yyyy HH:mm:ss -> tanpa jam
 
-async function cetakPDF(p, foto, win) { // win = tab kosong yang sudah dibuka saat tombol diklik (agar tidak diblokir pop-up)
+async function cetakPDF(p, foto, win, ttd) { // win = tab kosong yang sudah dibuka saat tombol diklik (agar tidak diblokir pop-up)
   const d = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), cx = 118;
   const up = s => String(s || '').toUpperCase();
   const jn = ((typeof META !== 'undefined' && META.jurusan || []).find(j => j.k === p.jurusan) || {}).n || p.jurusan;
@@ -61,12 +61,13 @@ async function cetakPDF(p, foto, win) { // win = tab kosong yang sudah dibuka sa
   // tanda tangan + pas foto
   y += 3;
   d.setFont('helvetica', 'normal'); d.text('Ungaran, ' + daftarIndo(p.waktu), 124, y + 2); d.text('Calon Peserta Didik,', 124, y + 6.2);
+  if (ttd) { try { d.addImage(ttd, 'PNG', 124, y + 8.5, 54, 18); } catch (_) {} } // tanda tangan digital, di atas nama
   d.setLineWidth(0.3); d.rect(37, y, 24, 32);
   if (foto) { try { d.addImage(foto, /png/.test(foto.slice(0, 20)) ? 'PNG' : 'JPEG', 37, y, 24, 32); } catch (_) {} }
   d.setFont('helvetica', 'bold'); const nm = up(p.nama), ny = y + 30;
   d.text(nm, 124, ny); d.line(124, ny + 0.8, 124 + d.getTextWidth(nm), ny + 0.8);
 
-  const fname = `CETAK_SPMB_2026_2027_SMK_WP___${p.no}__${up(p.nama).replace(/[^A-Z0-9]+/g, '_')}.pdf`;
+  const fname = `CETAK_SPMB_2027_2028_SMK_WP___${p.no}__${up(p.nama).replace(/[^A-Z0-9]+/g, '_')}.pdf`;
   d.setProperties({ title: `Formulir SPMB ${p.no} - ${p.nama}` });
   const url = d.output('bloburl'); // dibuka di tab baru; cetak lewat Ctrl+P atau tombol cetak penampil PDF
   if (win && !win.closed) win.location.href = url;

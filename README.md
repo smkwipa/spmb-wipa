@@ -1,4 +1,4 @@
-# SPMB SMK Widya Praja Ungaran 2027/2028
+# SPMB SMK Widya Praja Ungaran 2026/2027
 
 Website statis di Cloudflare Pages, API perantara lewat Pages Function, backend Google Apps Script (data di Google Sheets, berkas di Google Drive).
 
@@ -33,7 +33,7 @@ Alur: browser -> `/api/rpc` (Pages Function) -> Apps Script -> Sheets + Drive.
    Folder `functions/` di root repo terbaca otomatis.
 4. **Variabel (wajib).** Cloudflare Pages > Settings > Variables and Secrets: tambah variabel `APPS_SCRIPT_URL` (nama `GAS_URL` juga dibaca, salah satu cukup) berisi URL `/exec` dari langkah 1 (Production dan Preview).
    Variabel baru hanya terbaca setelah deploy ulang: Deployments > deployment terbaru > Retry deployment (atau push commit baru).
-   Cek: buka `https://<domain>/api/rpc`. Harus muncul `APPS_SCRIPT_URL_terisi: true`. Cek juga URL `/exec` langsung di browser, harus tampil teks "API SPMB aktif".
+   Cek: buka `https://<domain>/api/rpc`. Harus muncul `APPS_SCRIPT_URL_terisi: true`. Cek juga URL `/exec` langsung di browser, harus tampil teks "API SPMB aktif, versi ...". Setelah memperbarui `Code.gs`, buka URL ini lagi dan pastikan nomor versinya berubah; jika tidak, deployment belum diperbarui.
    `API_SECRET` (opsional, disarankan): isi dengan nilai yang sama di Cloudflare dan di Script Properties Apps Script. Dengan ini Apps Script menolak panggilan langsung yang tidak lewat website.
    `ADMIN_USER` dan `ADMIN_PASS` dibaca dari Script Properties Apps Script. Variabel dengan nama yang sama di Cloudflare tidak dipakai.
 5. Buka `https://<domain>/` untuk website dan `https://<domain>/admin.html` untuk panel admin.
@@ -47,6 +47,12 @@ Setelah mengubah `Code.gs`: Deploy > Manage deployments > ikon pensil > Version:
 - **Hapus oleh admin:** tombol Hapus di Panel Admin. **Hapus oleh pendaftar:** Cek Status (nomor/NISN + tanggal lahir), lalu **Cetak PDF** (formulir sendiri, dibuka di tab baru) atau Hapus pendaftaran saya.
 - Hapus menghilangkan baris di Google Sheets dan folder Drive beserta isinya. Nomor pendaftaran = nomor terbesar yang ada + 1, jadi jika semua data dihapus, penomoran mulai lagi dari SPMB0001.
 - Cek Status dan hapus data bisa memakai nomor pendaftaran atau NISN (10 digit, opsional), selalu bersama tanggal lahir.
+
+## Format berkas, tanda tangan digital, dan unduh data
+- Berkas hanya **PDF atau JPG** (pas foto: JPG). Server memeriksa isi file yang sebenarnya, bukan hanya nama/labelnya. Foto JPG yang lebih dari sekitar 1,4 MB (misal dari kamera HP) diperkecil otomatis di browser agar muat 2 MB. PDF tidak bisa diperkecil otomatis.
+- **Tanda tangan digital**: digambar pendaftar di kotak pada formulir (wajib), disimpan sebagai `NOMOR_ttd.png` di folder Drive pendaftar, dan dicetak di atas nama pada PDF formulir.
+- **Unduh data** (Panel Admin): pilih "Semua peserta" atau satu jurusan, lalu klik **Unduh Excel**. Hasilnya file `.xlsx` berisi seluruh data peserta, nilai, peringkat, status, dan tautan berkas, diurutkan per jurusan lalu peringkat.
+- Kolom baru di Google Sheet (mis. `f_ttd`) ditambahkan otomatis di ujung tab `Pendaftar`; data lama tetap aman.
 
 ## Aturan klasemen
 - Pendaftar mengisi satu angka: rata-rata nilai rapor semester 1 sampai 5, yaitu angka pada baris RATA-RATA di Surat Keterangan Nilai Rapor (0 sampai 100, 2 desimal). Angka ini menjadi nilai peringkat.
