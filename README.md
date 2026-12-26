@@ -1,5 +1,7 @@
 # SPMB SMK Widya Praja Ungaran 2026/2027
 
+# Buka link utama SMK Widya Praja Ungaran di smkwidyapraja.sch.id
+
 Website statis di Cloudflare Pages, API perantara lewat Pages Function, backend Google Apps Script (data di Google Sheets, berkas di Google Drive).
 
 ```
