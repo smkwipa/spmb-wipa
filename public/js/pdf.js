@@ -61,7 +61,7 @@ async function cetakPDF(p, foto, win, ttd) { // win = tab kosong yang sudah dibu
   // tanda tangan + pas foto
   y += 3;
   d.setFont('helvetica', 'normal'); d.text('Ungaran, ' + daftarIndo(p.waktu), 124, y + 2); d.text('Calon Peserta Didik,', 124, y + 6.2);
-  if (ttd) { try { d.addImage(ttd, 'PNG', 124, y + 8.5, 54, 18); } catch (_) {} } // tanda tangan digital, di atas nama
+  if (ttd) { try { d.addImage(ttd, 'PNG', 124, y + 8.5, 54, 18); } catch (er) { console.warn('Tanda tangan gagal dipasang:', er.message); } } // tanda tangan digital, di atas nama
   d.setLineWidth(0.3); d.rect(37, y, 24, 32);
   if (foto) { try { d.addImage(foto, /png/.test(foto.slice(0, 20)) ? 'PNG' : 'JPEG', 37, y, 24, 32); } catch (_) {} }
   d.setFont('helvetica', 'bold'); const nm = up(p.nama), ny = y + 30;

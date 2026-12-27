@@ -54,6 +54,9 @@ Setelah mengubah `Code.gs`: Deploy > Manage deployments > ikon pensil > Version:
 - **Unduh data** (Panel Admin): pilih "Semua peserta" atau satu jurusan, lalu klik **Unduh Excel**. Hasilnya file `.xlsx` berisi seluruh data peserta, nilai, peringkat, status, dan tautan berkas, diurutkan per jurusan lalu peringkat.
 - Kolom baru di Google Sheet (mis. `f_ttd`) ditambahkan otomatis di ujung tab `Pendaftar`; data lama tetap aman.
 
+## Memperbarui file situs
+Tag `<script>` dan stylesheet di `index.html` dan `admin.html` memakai `?v=tanggal` (mis. `js/pdf.js?v=2026-12-27`). Setiap mengubah file JS/CSS, ganti tanggalnya agar browser tidak memakai file lama dari cache.
+
 ## Aturan klasemen
 - Pendaftar mengisi satu angka: rata-rata nilai rapor semester 1 sampai 5, yaitu angka pada baris RATA-RATA di Surat Keterangan Nilai Rapor (0 sampai 100, 2 desimal). Angka ini menjadi nilai peringkat.
 - Berkas wajib: pas foto, Surat Keterangan Nilai Rapor (satu file), Kartu Keluarga, akta kelahiran. Berkas opsional: kartu penerima bantuan (KIP/PKH/KKS), sertifikat prestasi, hasil TKA.

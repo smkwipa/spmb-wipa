@@ -26,6 +26,7 @@ $('#frmLogin').onsubmit = async e => {
 };
 async function loadAdm() {
   const m = await getMeta();
+  $('#verNote').hidden = m.files.some(f => f[4]); // tampilkan peringatan jika server belum mengenal tanda tangan digital
   try { ADM = await api('list'); } catch (er) { toast(er.message); if (/Sesi/.test(er.message)) logout(); return; }
   if (!$('#fJur').options.length) $('#fJur').innerHTML = '<option value="">Semua jurusan</option>' + m.jurusan.map(j => `<option>${j.k}</option>`).join('');
   renderAdm(); fillUnduh();

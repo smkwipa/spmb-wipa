@@ -7,7 +7,7 @@
 <title>Panel Admin SPMB - SMK Widya Praja Ungaran</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2026-12-27">
 </head>
 <body>
 <header class="top">
@@ -24,6 +24,7 @@
     <button class="btn">Masuk</button>
   </form>
   <div id="adm" hidden>
+    <div id="verNote" class="note err" hidden>Kode Apps Script di server masih <b>versi lama</b>: tanda tangan digital belum tersimpan dan PDF tidak memuat tanda tangan. Tempel <code>Code.gs</code> terbaru, lalu buat <b>New version</b> di Deploy &gt; Manage deployments.</div>
     <div class="row"><label>Unduh data peserta<select id="optUnduh"></select></label><button id="btnUnduh" class="btn">Unduh Excel</button></div>
     <div class="row"><input id="cari" placeholder="Cari nama / nomor / NIK / NISN"><select id="fJur"></select><button id="btnOut" class="btn ghost">Keluar</button></div>
     <div class="scroll"><table id="tbl"><thead><tr><th>No</th><th>Nama</th><th>Jurusan</th><th>Nilai</th><th>Peringkat</th><th>Status</th><th>Berkas</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
@@ -36,7 +37,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/pdf.js"></script>
-<script src="js/admin.js"></script>
+<script src="js/pdf.js?v=2026-12-27"></script>
+<script src="js/admin.js?v=2026-12-27"></script>
 </body>
 </html>

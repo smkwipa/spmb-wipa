@@ -169,6 +169,7 @@ $('#frm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, m = await getMeta();
   if (!f.reportValidity()) return;
+  if (!m.offline && !m.files.some(x => x[4])) return toast('Server pendaftaran belum diperbarui sehingga tanda tangan tidak bisa disimpan. Mohon hubungi admin sekolah.');
   const files = m.files.filter(f => !f[4]).map(([k, l]) => ({ k, l, file: f.elements['file_' + k].files[0] })).filter(x => x.file); // berkas opsional boleh kosong
   const salah = files.find(x => !(x.k === 'foto' ? TIPE_FOTO : TIPE_UMUM).includes(x.file.type));
   if (salah) return toast(salah.l + ': format harus ' + (salah.k === 'foto' ? 'JPG' : 'PDF atau JPG') + '.');
