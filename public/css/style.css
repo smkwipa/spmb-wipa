@@ -58,3 +58,15 @@ footer{text-align:center;color:var(--mut);padding:24px;font-size:13px}
 [hidden]{display:none!important}
 .row>input,.row>select{width:auto;flex:1;min-width:200px;margin-top:0}
 #sig{display:block;width:100%;max-width:450px;aspect-ratio:3/1;background:#fff;border:1px dashed var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
+.bad{color:var(--bad);font-weight:800}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
+.gi{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);cursor:zoom-in}
+.gi img{display:block;width:100%;height:auto}.gi.w{grid-column:1/-1}
+@media (max-width:600px){.gal{grid-template-columns:1fr}}
+dialog.lb{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh;overflow:visible}
+dialog.lb::backdrop{background:rgba(0,0,0,.82)}
+.lb img{display:block;max-width:96vw;max-height:92vh;margin:auto;border-radius:8px}
+.lbx{position:absolute;top:-14px;right:-6px;width:36px;height:36px;border-radius:50%;border:0;background:var(--gold);color:#241a00;font-size:22px;line-height:1;cursor:pointer}
+.kfoto{display:block;width:100%;max-width:640px;height:auto;border-radius:12px;border:1px solid var(--line);margin:8px 0 14px}
+.kcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px;max-width:640px}
+.kcards .card p{margin:4px 0 10px}.kcards .card a:not(.btn){font-weight:800;font-size:18px}

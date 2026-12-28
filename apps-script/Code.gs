@@ -3,7 +3,7 @@
  * Pasang di Google Sheet: Extensions > Apps Script. Lihat README.md untuk langkah deploy.
  * Script Properties yang wajib diisi: ADMIN_USER dan ADMIN_PASS.
  */
-const VERSI = '2026-12-26a'; // naikkan setiap kali kode diubah; tampil saat URL /exec dibuka di browser, untuk memastikan deployment sudah diperbarui
+const VERSI = '2026-12-27a'; // naikkan setiap kali kode diubah; tampil saat URL /exec dibuka di browser, untuk memastikan deployment sudah diperbarui
 const FOLDER_ID = '1ASQJ4jMWldrszSR0yp40ECXV89DgCA-5'; // folder Google Drive tujuan berkas
 const SHEET = 'Pendaftar';
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -91,7 +91,7 @@ function ranking(all) {
 const jur = k => JUR.find(j => j.k === k);
 
 // ---------- publik ----------
-function meta() { return { jurusan: JUR, files: FILES }; }
+function meta() { return { jurusan: JUR, files: FILES, versi: VERSI }; }
 
 function klasemen() {
   const all = rows(), rk = ranking(all);
@@ -135,7 +135,7 @@ function daftar(d) {
     const rg = t.getRange(row, 1, 1, HEAD.length);
     rg.setNumberFormat('@'); // teks murni: tanggal lahir, NIK, dan nomor HP tidak diubah oleh Sheets
     rg.setValues([HEAD.map(h => rec[h] === undefined ? '' : String(rec[h]))]);
-    return { no, waktu: rec.waktu };
+    return { no, waktu: rec.waktu, ttd: true }; // ttd: true = tanda tangan sudah tersimpan di Drive
   } finally { lock.releaseLock(); }
 }
 

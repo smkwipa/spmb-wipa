@@ -4,40 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
 <title>Panel Admin SPMB - SMK Widya Praja Ungaran</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2026-12-27">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/admin.css?v=2026-12-28a">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="index.html"><img src="assets/logo.png" alt="Logo SMK Widya Praja"><span>Panel Admin SPMB<small>SMK Widya Praja Ungaran, TP 2027/2028</small></span></a>
-  <nav><a href="index.html">Kembali ke website</a></nav>
-</header>
+<div class="bg" aria-hidden="true"></div>
 
-<main>
-<section id="admin" class="page on">
-  <h2>Panel admin</h2>
-  <form id="frmLogin" class="row">
+<section id="login" class="login">
+  <form id="frmLogin" class="glass lcard">
+    <div class="brand"><img src="assets/logo.png" alt=""><div><b>Admin SPMB</b><small>SMK Widya Praja Ungaran</small></div></div>
+    <h1>Masuk</h1>
     <label>Username<input name="user" autocomplete="username" required></label>
     <label>Password<input name="pass" type="password" autocomplete="current-password" required></label>
-    <button class="btn">Masuk</button>
+    <button class="btn pri">Masuk</button>
+    <a class="back" href="index.html">Kembali ke website</a>
   </form>
-  <div id="adm" hidden>
-    <div id="verNote" class="note err" hidden>Kode Apps Script di server masih <b>versi lama</b>: tanda tangan digital belum tersimpan dan PDF tidak memuat tanda tangan. Tempel <code>Code.gs</code> terbaru, lalu buat <b>New version</b> di Deploy &gt; Manage deployments.</div>
-    <div class="row"><label>Unduh data peserta<select id="optUnduh"></select></label><button id="btnUnduh" class="btn">Unduh Excel</button></div>
-    <div class="row"><input id="cari" placeholder="Cari nama / nomor / NIK / NISN"><select id="fJur"></select><button id="btnOut" class="btn ghost">Keluar</button></div>
-    <div class="scroll"><table id="tbl"><thead><tr><th>No</th><th>Nama</th><th>Jurusan</th><th>Nilai</th><th>Peringkat</th><th>Status</th><th>Berkas</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
-  </div>
 </section>
-</main>
 
-<footer>&copy; 2026 SMK Widya Praja Ungaran</footer>
+<div id="app" class="app" hidden>
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="side" class="side glass" aria-label="Menu admin">
+    <div class="brand"><img src="assets/logo.png" alt=""><div><b>Admin SPMB</b><small>TP 2027/2028</small></div></div>
+    <nav id="navList"></nav>
+    <div class="qcard"><div class="qh"><span>Kuota terisi</span><span id="qTxt"></span></div><div class="bar"><i id="qBar"></i></div></div>
+  </aside>
+
+  <div class="col">
+    <header class="top glass">
+      <button id="btnMenu" class="ic menu" aria-label="Buka menu" data-ic="menu"></button>
+      <label class="search"><span data-ic="search" data-s="16"></span><input id="cari" placeholder="Cari nama / nomor / NIK / NISN" aria-label="Cari peserta"><kbd>/</kbd></label>
+      <button id="btnRefresh" class="ic" title="Muat ulang data" aria-label="Muat ulang data" data-ic="refresh"></button>
+      <div class="user"><span class="av">AD</span><span class="un"><b>Admin</b><small>Panitia SPMB</small></span></div>
+      <button id="btnOut" class="ic" title="Keluar" aria-label="Keluar" data-ic="out"></button>
+    </header>
+
+    <main class="panel glass">
+      <div class="phead"><span class="chip"><span data-ic="clock" data-s="12"></span><span id="tglChip"></span></span><h1 id="judul">Semua peserta</h1><p id="cnt" class="mut"></p></div>
+      <div id="verNote" class="alert" hidden>Kode Apps Script di server masih <b>versi lama</b>: tanda tangan digital belum tersimpan dan PDF tidak memuat tanda tangan. Tempel <code>Code.gs</code> terbaru, lalu buat <b>New version</b> di Deploy &gt; Manage deployments.</div>
+      <div id="stats" class="stats"></div>
+      <h2>Kuota per jurusan</h2>
+      <div id="quota" class="qgrid"></div>
+      <h2>Data peserta</h2>
+      <div class="tools"><label>Unduh data peserta<select id="optUnduh"></select></label><button id="btnUnduh" class="btn pri">Unduh Excel</button></div>
+      <div class="scroll"><table id="tbl"><thead><tr><th>No</th><th>Nama</th><th>Jurusan</th><th>Nilai</th><th>Peringkat</th><th>Status</th><th>Berkas</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
+    </main>
+    <footer class="foot">&copy; 2026 SMK Widya Praja Ungaran &middot; <small id="ver"></small></footer>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/pdf.js?v=2026-12-27"></script>
-<script src="js/admin.js?v=2026-12-27"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="js/pdf.js?v=2026-12-28a"></script>
+<script src="js/admin.js?v=2026-12-28a"></script>
 </body>
 </html>

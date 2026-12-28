@@ -2,6 +2,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
 const MAX = 2 * 1024 * 1024;
+const VERSI_WEB = '2026-12-28a'; // samakan dengan ?v= di index.html
 const API = '/api/rpc'; // diteruskan oleh functions/api/[[path]].js ke Google Apps Script
 
 // Urutan dan nama jurusan mengikuti website resmi sekolah. Halaman tetap tampil walau server belum tersambung.
@@ -185,7 +186,7 @@ $('#frm').onsubmit = async e => {
     const big = files.find(x => x.file.size > MAX);
     if (big) throw new Error(big.l + ' melebihi 2 MB. ' + (big.file.type === 'application/pdf' ? 'Perkecil PDF-nya, atau foto dokumennya sebagai JPG.' : 'Coba foto ulang dengan jarak lebih dekat.'));
     prog.textContent = 'Menyimpan data...';
-    const { no, waktu } = await api('daftar', { form, ttd: sigB64() });
+    const { no, waktu, ttd } = await api('daftar', { form, ttd: sigB64() });
     setMine(no, waktu); // ID tampil permanen di header sampai data dihapus
     const gagal = [];
     for (const [i, x] of files.entries()) {
@@ -193,8 +194,9 @@ $('#frm').onsubmit = async e => {
       const body = { no, tgl_lahir: form.tgl_lahir, key: x.k, mime: x.file.type, b64: await b64(x.file) };
       try { await api('upload', body); } catch (_) { try { await api('upload', body); } catch (er) { gagal.push(x.l + ': ' + er.message); } }
     }
-    box.className = 'note' + (gagal.length ? ' err' : ''); box.hidden = false;
+    box.className = 'note' + (gagal.length || !ttd ? ' err' : ''); box.hidden = false;
     box.innerHTML = `<b>Nomor pendaftaran Anda: ${esc(no)}</b><br>Simpan nomor ini. Gunakan bersama tanggal lahir di menu Cek Status.` +
+      (ttd ? '<br>Tanda tangan digital tersimpan.' : '<br><b>Tanda tangan digital TIDAK tersimpan</b> (server belum diperbarui). Mohon hubungi sekolah.') +
       (gagal.length ? `<br><br>Berkas berikut belum terunggah, mohon hubungi sekolah:<br>${gagal.map(esc).join('<br>')}` : '');
     f.reset(); sigClear(); box.scrollIntoView({ behavior: 'smooth' });
   } catch (er) { toast(er.message); }
@@ -253,6 +255,16 @@ async function checkMine() { // ID hilang otomatis jika datanya sudah dihapus (o
   try { if (!(await api('ada', { no: myId(), waktu: mine().waktu })).ada) setMine(''); } catch (_) {}
 }
 
+// ---------- galeri poster: ketuk gambar untuk memperbesar ----------
+const lb = $('#lb');
+$('#galeri').onclick = e => { const b = e.target.closest('.gi'); if (!b) return; $('#lbImg').src = b.dataset.full; $('#lbImg').alt = b.querySelector('img').alt; lb.showModal(); };
+lb.onclick = e => { if (e.target === lb || e.target.classList.contains('lbx')) lb.close(); };
+lb.onclose = () => $('#lbImg').removeAttribute('src');
+
 addEventListener('hashchange', route);
 showMine(); checkMine();
+(async () => { // versi situs dan versi server di footer, untuk memastikan keduanya sudah diperbarui
+  const m = await getMeta(), s = m.offline ? '<span class="bad">tidak terhubung</span>' : m.versi ? esc(m.versi) : '<span class="bad">LAMA, belum diperbarui</span>';
+  $('#ver').innerHTML = `Situs ${VERSI_WEB} &middot; Server ${s}`;
+})();
 route();
